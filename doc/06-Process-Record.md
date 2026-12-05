@@ -43,7 +43,7 @@
 | S3 btw 旁路对话 | 郭夏琪B | `guoxiaqi-B` | ☐ | 0 | #__ | #__ |
 | S4 plan mode | 郭夏琪B | `guoxiaqi-B` | ☐ | 0 | #__ | 同 S3（合并为 1 个） |
 | S5 goal 多轮目标 | 周丽C | `zhouli-C` | ☑ | 5 | [#6](https://github.com/superheror/pi-hunnu-2026/issues/6) | #__ |
-| S6 dynamic workflows | 周丽C | `zhouli-C` | ☐ | 0 | #__ | 同 S5（合并为 1 个） |
+| S6 dynamic workflows | 周丽C | `zhouli-C` | ☑ | 5 | [#10](https://github.com/superheror/pi-hunnu-2026/issues/10) | 同 S5（合并为 1 个） |
 | S7 skill: playwright-cli | 阳凌杰D | `yanglingjie-D` | ☐ | 0 | #__ | #__ |
 | S8 skill: markdown-converter | 阳凌杰D | `yanglingjie-D` | ☐ | 0 | #__ | 同 S7（合并为 1 个） |
 | 集成验收（8 项同装） | 全员 | `main` | ☐ | 0 | #__ | — |
@@ -309,7 +309,7 @@ S5-1、S5-3 至 S5-5 为周丽在课程版 Pi 终端中的手动实测截图。S
 
 ## 8. S6 dynamic workflows
 
-**元信息**：负责人 周丽C ｜ 个人分支 `zhouli-C`（S5+S6 共一条，最后 1 个 PR） ｜ 落点 `.pi/extensions/workflows/` ｜ 关联 Issue #__
+**元信息**：负责人 周丽C ｜ 个人分支 `zhouli-C`（S5+S6 共一条，最后 1 个 PR） ｜ 落点 `.pi/extensions/workflows/` ｜ 关联 Issue [#10](https://github.com/superheror/pi-hunnu-2026/issues/10)
 
 **目标**：`/flow run fix-tests` 串行执行"读需求 → 改代码 → 跑测试 → 失败回修"，TUI 显示步骤；中断后 `/flow resume` 从断点继续。
 
@@ -317,44 +317,50 @@ S5-1、S5-3 至 S5-5 为周丽在课程版 Pi 终端中的手动实测截图。S
 
 ### 8.1 实现步骤
 
-| # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
+周丽在课程版 Pi 中用 `node check.cjs` 演示了两次运行。第一次复现断言失败并回修，第二次在测试步骤中断并恢复。两次运行的状态都保存在 `s6-demo.jsonl`。
+
+| # | 日期 | 执行人 | 命令 / 操作 | 预期 | 实际结果 | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | 工作流定义格式（TS 对象：steps/onFail/retry） | 可加载并校验 | | S6-1 |
-| 2 | | | 步骤状态机 + `appendEntry` 持久化 | 重启后状态可读 | | S6-2 |
-| 3 | | | 步骤条渲染 | 当前步骤高亮 | | S6-3 |
-| 4 | | | 测试失败 → 回跳到改代码（单条件跳转） | 跳转次数受上限约束 | | S6-4 |
-| 5 | | | Ctrl+C 后 `/flow resume` | 从第 N 步继续 | | S6-5 |
+| 1 | 2026-12-05 | 周丽C | 启动 `fix-tests`，指定 `node check.cjs` | 进入读需求步骤 | TUI 显示 `【读需求】`、`回跳 0/2`。Agent 读取两个样例文件，定位到 `answer.cjs` 导出 0，而测试期望 42 | S6-1 |
+| 2 | 2026-12-05 | 周丽C | 在 PowerShell 读取 `s6-demo.jsonl`，筛选 `hunnu-flow-v1` | 磁盘上可查步骤与产物数 | 第一次运行以 `report / complete` 结束，回跳 1 次、记录 6 份产物。第二次运行暂停时为 `test / paused`，回跳 0 次，保留 2 份产物 | S6-2 |
+| 3 | 2026-12-05 | 周丽C | 查看第一次进入改代码时的步骤条 | 标出当前步骤 | 四步依次可见，第二步显示为 `【改代码】`，回跳数仍为 `0/2` | S6-3 |
+| 4 | 2026-12-05 | 周丽C | 首轮保留样例返回值 0，由工作流运行测试 | 测试失败后回到改代码 | `node check.cjs` 退出码为 1，输出 `AssertionError [ERR_ASSERTION]: expected 42` 和 `0 !== 42`。TUI 显示“测试失败，回到改代码。”及 `回跳 1/2` | S6-4 |
+| 5 | 2026-12-05 | 周丽C | 在测试步骤中断后执行 `/flow resume` | 从测试步骤续跑 | 截图中先后显示“已暂停”和“执行中”，两处均标记 `【跑测试】`、`回跳 0/2`。会话记录随后进入 `report / complete`，共 4 份产物 | S6-5 |
 
 ### 8.2 代码改动清单
 
 | 文件 | 改动摘要 | 行数 | commit |
 |---|---|---|---|
-| `.pi/extensions/workflows/index.ts` | | | |
-| `.pi/extensions/workflows/types.ts` | | | |
+| `.pi/extensions/workflows/types.ts` | 工作流定义、配置校验、持久化状态校验、步骤条与步骤指令 | 新增 75 | `49a7a6b2b` |
+| `.pi/extensions/workflows/register.ts` | 注册命令、推进步骤、按退出码回跳、处理中断及超时、保存产物与断点 | 新增 251 | `49a7a6b2b` |
+| `.pi/extensions/index.ts` | 接入工作流，与 S5 共用入口 | S6 新增 2 | `49a7a6b2b` |
+| `packages/coding-agent/test/suite/workflow-extension.test.ts` | 六项离线用例，覆盖真实进程、写工具、会话重开和同会话 S6 → S5 | 新增 153 | `49a7a6b2b` |
 
 ### 8.3 截图证明
 
-![S6-1 /flow run 启动](pictures/S6-1-flow-run.png)
+![S6-1 启动后进入读需求，测试命令为 node check.cjs](pictures/S6-1-flow-run.png)
 
-![S6-2 步骤状态持久化](pictures/S6-2-state-persist.png)
+![S6-2 磁盘会话中的两次运行及测试步骤断点](pictures/S6-2-state-persist.png)
 
-![S6-3 步骤条与当前步](pictures/S6-3-step-bar.png)
+![S6-3 步骤条高亮第二步改代码](pictures/S6-3-step-bar.png)
 
-![S6-4 测试失败回跳](pictures/S6-4-retry-jump.png)
+![S6-4 断言失败后回到改代码，回跳 1/2](pictures/S6-4-retry-jump.png)
 
-![S6-5 中断后 resume](pictures/S6-5-resume.png)
+![S6-5 测试步骤由已暂停恢复为执行中](pictures/S6-5-resume.png)
 
 ### 8.4 验收
 
-- [ ] 正常：4 步流程一次跑通，产物落盘
-- [ ] 边界：回跳超过 2 次自动停止并报告；步骤超时终止
-- [ ] 回归：不使用 /flow 时启动、工具、会话行为不变
+- [x] 正常：四步直通，各步产物写入 `.artifacts/flows/<运行 ID>/`。
+- [x] 边界：最多回跳两次；第三次失败停止。单步限时设为 1 秒时，长时间运行的测试被终止，回跳数为 0。
+- [x] 本地回归：普通对话仍为一轮；同一会话先完成 S6，再执行 S5，目标达成，已完成的 S6 状态保持可读。
 
-**证据**：
+在 `packages/coding-agent/` 运行 `node ../../node_modules/vitest/dist/cli.js --run test/suite/workflow-extension.test.ts test/suite/goal-extension.test.ts`，结果为 `Test Files 2 passed (2)`、`Tests 12 passed (12)`。仓库根目录的 `npm run check` 和 `npm run build:offline` 均以 0 退出。
 
 ### 8.5 交接 / 已知问题
 
-- 未解决：
+- 默认每步限时 300 秒。使用 `/flow status` 查看当前步骤及产物目录。中断后重新打开原会话，执行 `/flow resume` 重跑未完成的一步。
+- 完整在线构建 `npm run build` 在拉取 Vercel AI Gateway 模型目录时出现 `UND_ERR_CONNECT_TIMEOUT`。本次已验证本地缓存模型目录下的完整离线构建。
+- S5/S6 合并 PR 编号待回填。
 
 ---
 
