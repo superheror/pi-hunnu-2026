@@ -42,7 +42,7 @@
 | S2 MCP 增强 | 张家尧A | `zhangjiayao-A` | ☐ | 0 | #__ | 同 S1（合并为 1 个） |
 | S3 btw 旁路对话 | 郭夏琪B | `guoxiaqi-B` | ☐ | 0 | #__ | #__ |
 | S4 plan mode | 郭夏琪B | `guoxiaqi-B` | ☐ | 0 | #__ | 同 S3（合并为 1 个） |
-| S5 goal 多轮目标 | 周丽C | `zhouli-C` | ☐ | 0 | #__ | #__ |
+| S5 goal 多轮目标 | 周丽C | `zhouli-C` | ☑ | 5 | [#6](https://github.com/superheror/pi-hunnu-2026/issues/6) | #__ |
 | S6 dynamic workflows | 周丽C | `zhouli-C` | ☐ | 0 | #__ | 同 S5（合并为 1 个） |
 | S7 skill: playwright-cli | 阳凌杰D | `yanglingjie-D` | ☐ | 0 | #__ | #__ |
 | S8 skill: markdown-converter | 阳凌杰D | `yanglingjie-D` | ☐ | 0 | #__ | 同 S7（合并为 1 个） |
@@ -254,7 +254,7 @@
 
 ## 7. S5 goal 多轮目标
 
-**元信息**：负责人 周丽C ｜ 个人分支 `zhouli-C`（S5+S6 共一条，最后 1 个 PR） ｜ 落点 `.pi/extensions/goal/` ｜ 关联 Issue #__
+**元信息**：负责人 周丽C ｜ 个人分支 `zhouli-C`（S5+S6 共一条，最后 1 个 PR） ｜ 落点 `.pi/extensions/goal/` ｜ 关联 Issue [#6](https://github.com/superheror/pi-hunnu-2026/issues/6)
 
 **目标**：`/goal set` 后每轮自动对照目标推进，`/compact` 后目标仍可见，达成或超轮次停止并汇总。
 
@@ -262,25 +262,30 @@
 
 | # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | 目标写入 session entry | 重启后可读回 | | S5-1 |
-| 2 | | | `before_agent_start` 注入目标与进度 | 每轮开头带目标 | | S5-2 |
-| 3 | | | `turn_end` 结算"推进/剩余差距" | 状态栏常驻 | | S5-3 |
-| 4 | | | `/compact` 后校验目标仍在 | 压缩后不丢 | | S5-4 |
-| 5 | | | 终止条件（达成/超轮次/连续无进展） | 自动停并汇总 | | S5-5 |
+| 1 | 2026-12-05 | 周丽C | `/goal set --rounds 5 <三轮核对目标>` | 创建目标并启动第一轮 | 第一轮报告 README.md 的首个标题为 `# Pi`，状态为 `进行中 · 1/5 轮` | S5-1 |
+| 2 | 2026-12-05 | 周丽C | 导出会话 JSONL，用 PowerShell 筛选 `goal-instruction` 和 `goal-next` | 初次及后续推进都带同一目标和最新进展 | 导出记录依次显示 `0/5`、`1/5`、`2/5`。第二轮后已核对包名 `pi-monorepo`，只剩扩展入口待核对 | S5-2 |
+| 3 | 2026-12-05 | 周丽C | 查看第二、三轮的进展、差距和状态 | 每轮汇报，遇到目标含义不明时等待确认 | 第三轮读到入口注册函数 `registerGoal`。模型把 S5 当成源码里的字样进行搜索，未匹配后报告 `待确认`，Pi 显示 `已暂停 · 3/5 轮`、`需要人工核验结果。` | S5-3 |
+| 4 | 2026-12-05 | 周丽C | 同一会话执行 `/compact`，再执行 `/goal status` | 压缩后仍能看到目标、进度及暂停原因 | `Compacted from 10,562 tokens`。随后仍显示原目标、`已暂停 · 3/5 轮` 和人工核验提示 | S5-4 |
+| 5 | 2026-12-05 | 周丽C | 用 `/goal set --rounds 2 <三轮核对目标>` 启动另一轮验证 | 两轮后自动暂停并汇总 | `已暂停 · 2/2 轮`、`已达到轮数上限。`。进展为读到包名 `pi-monorepo`，剩余核对项为 `.pi/extensions/index.ts` | S5-5 |
 
 ### 7.2 代码改动清单
 
 | 文件 | 改动摘要 | 行数 | commit |
 |---|---|---|---|
-| `.pi/extensions/goal/index.ts` | | | |
+| `.pi/extensions/index.ts` | 项目扩展公共入口，注册 goal | 6 | `e7217c1e8` |
+| `.pi/extensions/goal/register.ts` | 命令、状态栏、会话恢复及自动继续 | 162 | `e7217c1e8` |
+| `.pi/extensions/goal/state.ts` | 进展报告、停滞判断、轮数上限和汇总 | 73 | `e7217c1e8` |
+| `packages/coding-agent/test/suite/goal-extension.test.ts` | 六个离线集成用例 | 141 | `e7217c1e8` |
 
 ### 7.3 截图证明
 
+S5-1、S5-3 至 S5-5 为周丽在课程版 Pi 终端中的手动实测截图。S5-2 为从同一会话导出的续轮指令记录。S5-1 至 S5-4 使用三项文件核对任务，S5-5 用两轮上限单独验证停止行为。
+
 ![S5-1 /goal set 与状态](pictures/S5-1-goal-set.png)
 
-![S5-2 每轮注入目标](pictures/S5-2-inject-each-turn.png)
+![S5-2 导出会话中的初次与续轮指令](pictures/S5-2-inject-each-turn.png)
 
-![S5-3 状态栏进度](pictures/S5-3-status-progress.png)
+![S5-3 本轮进展、剩余差距与人工核验](pictures/S5-3-status-progress.png)
 
 ![S5-4 compact 后目标仍在](pictures/S5-4-survive-compact.png)
 
@@ -288,15 +293,17 @@
 
 ### 7.4 验收
 
-- [ ] 正常：连续 3 轮围绕同一目标推进，不跑偏
-- [ ] 边界：连续两轮无进展即停止并请求人工确认
-- [ ] 回归：无 goal 时行为与原版一致
+- [x] 正常：连续 3 轮围绕同一目标推进。文件核对实测第三轮进入人工确认，离线用例另验证第三轮判定达成后停止。
+- [x] 边界：连续两轮无进展即停止并请求人工确认
+- [x] 回归：无 goal 时普通提示只运行一轮，没有附加目标指令
 
-**证据**：
+从 `packages/coding-agent` 运行 `node ../../node_modules/vitest/dist/cli.js --run test/suite/goal-extension.test.ts`。六个用例覆盖三轮完成、两轮停滞与确认续跑、限轮及压缩重启、普通会话、人工验收、连续调用工具时停止。
 
 ### 7.5 交接 / 已知问题
 
-- 未解决：
+- 在仓库根目录运行 `.\pi-test.ps1`，信任此项目的扩展后输入 `/goal set <目标>`。默认最多 5 轮，可用 `--rounds N` 指定。暂停后用 `/goal resume` 确认续跑；已用完额度时，续跑增加 5 轮。
+- 进展判断依赖模型按“结论、本轮推进、剩余差距”汇报。扩展识别缺失报告和重复证据文本；自然语言证据的真实性仍需核验。主观目标可在暂停后用 `/goal done` 确认完成。
+- 若连续 16 个模型轮次都在调用工具而没有结束汇报，扩展中断运行并保留目标。
 
 ---
 
