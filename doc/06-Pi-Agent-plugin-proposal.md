@@ -34,8 +34,8 @@
 | **S4 plan mode**：给一个模糊需求（“给这个 CLI 加个 `--dry-run`”），先让 AI 产出可编辑的计划（改哪些文件、顺序、风险），用户确认后再执行。目标：把“边想边改”改成“先审后改”。触发：`/plan <需求>` 或 `Shift+Tab` 切模式；可见效果：进入只读规划态，输出结构化计划，`/plan approve` 才解锁写工具。 | 原版没有 plan mode（README 明示跳过）。替代做法：在提示词里手写“先给计划再动手”，但模型仍可能直接改文件；或人工要求“只输出计划”，再复制到新会话执行，上下文断裂。实测【待实测：用同一需求跑两次，统计“未确认即修改文件”的次数】。 | 缺少：①模式状态机与工具级拦截（写类工具在 plan 态直接拒绝）；②计划的结构化存储与“批准后按步骤执行”；③与 `tool-search`/`codemode` 的兼容。需要小改：`tool_execution_start` 钩子里拦截，比改核心安全。 |
 | **S5 goal 多轮目标**：用户给出“把测试覆盖率提到 60%”这类跨多轮的目标，Pi 每轮结束自动对照目标决定下一步，直到达成或超轮次上限。目标：从“一问一答”升级为“带目标的持续工作”。触发：`/goal set <目标>`、`/goal status`；可见效果：状态栏常驻目标与进度，每轮末尾输出“本轮推进/剩余差距”。 | 原版无目标概念，只有会话与压缩：`/compact` 会把历史压掉，目标容易在压缩后丢失；用户只能每轮手打“继续，还差 XX”。实测【待实测：连续 5 轮手动提醒，记录第几轮模型开始偏离目标】。 | 缺少：①目标的结构化存储（写进 session entry，压缩后仍可见）；②每轮 `before_agent_start` 注入目标与进度；③终止条件（达成/超预算/连续无进展）与人工确认。生态若有 `pi-goal` 包，先 `pi install npm:pi-goal` 验证，避免重复造。 |
 | **S6 dynamic workflows**：把“读需求 → 改代码 → 跑测试 → 失败回修”固化成可复用工作流，步骤可条件跳转（测试失败回到改代码），并在 TUI 显示当前步骤。目标：长时间任务不跑偏、可中断可恢复。触发：`/flow run fix-tests`；可见效果：步骤条 + 每步产物落盘，重启后 `/flow resume`。 | 原版只能靠提示词约定流程，步骤状态全在模型脑子里；中断后只能 `/resume` 整段对话重来，无法“从第 3 步继续”。实测【待实测：跑到一半 Ctrl+C，再 `/resume`，记录是否能说清停在哪一步】。 | 缺少：①工作流定义格式（YAML/TS）；②步骤状态持久化（`appendEntry`）；③条件跳转与重试上限；④与子代理/plan mode 的组合语义。工作量最大的一项，建议只做“串行 + 单条件跳转”的 MVP。 |
-| **S7 skill: playwright-cli**：用户说“打开本地 3000 端口，登录后截图结算页”，Pi 自动驱动浏览器完成并回传截图与断言结果。目标：让 Pi 具备真实浏览器操作能力（点击、填表、截图、取 DOM 文本）。触发：自然语言含“打开网页/点击/截图”；可见效果：调用 `playwright-cli` 脚本，输出步骤日志 + 截图路径。 | 原版 `pi-web-access` 只能 HTTP 抓取静态 HTML，遇到登录态、JS 渲染、点击流程全部失效；`bash` 里手写 `npx playwright` 脚本可以，但每次都要现写，且模型不熟悉选择器。实测【待实测：对同一登录页，`fetch` 与 `playwright` 各跑一次，记录成功/失败】。 | 缺少：①稳定的 CLI 封装（`open/click/fill/screenshot/assert` 子命令，输出 JSON）；②浏览器二进制与依赖的首次安装探测；③登录态/凭据的安全传入方式；④无头与有头模式切换。风险：沙箱内 Chromium 启动失败、下载体积大。 |
-| **S8 skill: markdown converter**：把 `report.docx`、`slides.pptx`、`paper.pdf`、`data.xlsx` 统一转成 Markdown 再让 Pi 阅读/改写成文档。目标：打通“任意格式 → 可编辑文本”的入口。触发：用户给非文本文件路径；可见效果：生成同名 `.md`（含表格/图片引用），后续 `read` 直接可用。 | 原版 `read` 对二进制只给元信息或报错；用户需自己装 pandoc/markitdown 并手敲命令，转换质量与参数不可控。实测【待实测：分别用 pandoc 与 markitdown 转同一 docx，比较表格与标题保真度】。 | 缺少：①格式探测与工具路由（docx→pandoc，pdf→pdftotext/markitdown，xlsx→表格化）；②图片抽取与相对路径重写；③失败降级（转不出表格时提示而非静默丢内容）；④大文件分块。风险：外部二进制依赖（pandoc、python、java），需在 SKILL.md 写清安装与降级。 |
+| **S7 skill: playwright-cli** | 用本地模拟登录页验证。对同一 URL 执行静态 HTTP 抓取，HTML 不含流程完成后的 `Checkout ready`。 | 小组版在同一浏览器上下文填表、点击、断言并截图。实测断言 `matched: true`，读取结果为 `Checkout ready`。 |
+| **S8 skill: markdown converter** | 课程版内置 `read` 读取样例 DOCX 时返回以 `PK` 开头的归档字节，无法得到 Markdown 表格。 | 小组版接受 DOCX/PPTX/PDF/XLSX 并生成相邻 Markdown。实测 DOCX 保留标题、表格和相对图片路径。PDF 版式需复核，扫描页的文字需 OCR。 |
 
 ## 3. 初步实现思路（扩展接口 vs 小改现有功能）
 
@@ -49,8 +49,8 @@
 | S4 plan mode | `.pi/extensions/plan/` | `tool_execution_start` 拦截写工具；`/plan` 命令；状态存 `appendEntry` | 否 |
 | S5 goal | `.pi/extensions/goal/` | `before_agent_start` 注入；`turn_end` 结算；`/goal` 命令 | 否 |
 | S6 workflows | `.pi/extensions/workflows/` | 步骤状态机 + `appendEntry` + `sendMessage` | 否 |
-| S7 playwright skill | `skills/playwright-cli/` | `SKILL.md` + `scripts/*.mjs`（playwright 库调用） | 否 |
-| S8 converter skill | `skills/markdown-converter/` | `SKILL.md` + `scripts/convert.mjs`（探测 → 路由 → 降级） | 否 |
+| S7 playwright skill | `.agents/skills/playwright-cli/` | `SKILL.md` + Playwright CLI。一次 `run` 依次执行 open/fill/click/text/assert/screenshot，输出 JSON。 | 否 |
+| S8 converter skill | `.agents/skills/markdown-converter/` | `SKILL.md` + `convert.mjs`。DOCX 优先 Pandoc，缺失时用 MarkItDown。PPTX、PDF、XLSX 用 MarkItDown，PDF 图片与加密检测用 pypdf。 | 否 |
 
 ## 4. 四人分工（每人都有代码产出，按文件/接口切，不按阶段切）
 
@@ -59,7 +59,7 @@
 | 张家尧A | **S1 sub-agents + S2 MCP 增强** | `.pi/extensions/subagents/*`、`.pi/extensions/mcp-plus/*` | `feat/subagents`、`feat/mcp-plus` | 并发 3 子代理不串结果；与内置 MCP 不重复注册 |
 | 郭夏琪B | **S3 btw + S4 plan mode** | `.pi/extensions/btw/*`、`.pi/extensions/plan/*` | `feat/btw`、`feat/plan-mode` | 旁路不污染主上下文；plan 态写工具被拒 |
 | 周丽C | **S5 goal + S6 workflows + 扩展入口 `index.ts`** | `.pi/extensions/goal/*`、`.pi/extensions/workflows/*`、`.pi/extensions/index.ts` | `feat/goal`、`feat/workflows` | 目标在 `/compact` 后仍可见；流程中断可恢复 |
-| 阳凌杰D | S7/S8 两个 skill + 测试与文档 | `skills/playwright-cli/*`、`skills/markdown-converter/*`、`test/`、`docs/` | `feat/skills` | 两个 skill 能被 `/reload` 发现并触发；转换失败有降级提示 |
+| 阳凌杰D | S7/S8 两个 skill + 测试与文档 | `.agents/skills/playwright-cli/`、`.agents/skills/markdown-converter/`、`doc/` | `yanglingjie-D` | `/reload` 可发现，浏览器流程和四格式转换可复现，缺依赖有提示 |
 
 **节奏**：D1 全体定契约（`types.ts` + 事件约定 + `index.ts` 骨架，先让 `/reload` 能列出 6 个空插件）；D2–D5 各自 MVP（每人每 2 天一次可演示提交）；D6 集成联调（`/reload` 一次装 8 项）；D7–D8 边界（超时、并发上限、无网络、无二进制）；D9 回归（内置 9 工具 + `/compact` + `pi-web-access` 搜索）；D10 文档与 Issue。
 
@@ -83,8 +83,8 @@
 | 子代理并发写同一文件 | 子代理默认只读；写操作由主代理串行执行 |
 | btw 双 loop 导致 token 翻倍、限流 | 旁路用更小模型 + 单轮上限 + 独立计量展示 |
 | goal 无限循环烧 token | 最大轮次 + 连续两轮无进展即停 + 人工确认续跑 |
-| playwright 在沙箱内起不来 | 启动探测 `npx playwright --version`，失败降级为“仅静态抓取”并提示 |
-| 转换 skill 依赖外部二进制 | 首次调用探测 pandoc/python，缺则给安装命令，不静默失败 |
+| Playwright 缺浏览器或系统库 | `cli.mjs check` 启动探测并返回安装命令。可另行读取静态 HTML，动态步骤需 Chromium。 |
+| 转换 skill 缺依赖或版式有损失 | 输出安装提示或降级说明。Pandoc 缺失时按需回退 MarkItDown。PDF 阅读顺序、表格、扫描文字需复核。 |
 
 ## 7. 提交前待实测清单（必须补真实输出与截图）
 
@@ -98,8 +98,8 @@
 | M6 | S4 | 模糊需求直接对话 | 统计未确认即改文件的次数 | S4 |
 | M7 | S5 | 连续 5 轮手动提醒同一目标 | 记录第几轮开始偏离 | S5 |
 | M8 | S6 | 流程中途 Ctrl+C 后 `/resume` | 是否说清停在哪一步 | S6 |
-| M9 | S7 | `pi-web-access` 抓登录页 | 抓取失败/无 JS 渲染的证据 | S7 |
-| M10 | S8 | `read report.docx` | 报错或仅元信息 | S8 |
+| M9 | S7 | 浏览器测试中的静态 HTTP 抓取与同一页面的 Chromium 流程 | 静态响应无结算确认文字，浏览器断言 `matched: true` | [S7 证据](06-Process-Record.md#93-截图证明) |
+| M10 | S8 | 对照 Pi 的 `read` 与 `convert.mjs` 处理同一 DOCX | 直接读取返回归档字节，转换后能读取标题和表格 | [S8 证据](06-Process-Record.md#103-截图证明) |
 
 ## 7. 一句话总结
 
