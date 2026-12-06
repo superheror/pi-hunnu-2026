@@ -40,7 +40,7 @@
 | 基线取证 | 张家尧A | `zhangjiayao-A` | ◐ | 2（S0-1、S0-2） | #__ | — |
 | S1 sub-agents | 张家尧A | `zhangjiayao-A` | ☐ | 0 | #__ | #__ |
 | S2 MCP 增强 | 张家尧A | `zhangjiayao-A` | ☐ | 0 | #__ | 同 S1（合并为 1 个） |
-| S3 btw 旁路对话 | 郭夏琪B | `guoxiaqi-B` | ☐ | 0 | #__ | #__ |
+| S3 btw 旁路对话 | 郭夏琪B | `guoxiaqi-B` | ☑ | 4 | #__ | #__ |
 | S4 plan mode | 郭夏琪B | `guoxiaqi-B` | ☑ | 4 | #__ | 同 S3（合并为 1 个） |
 | S5 goal 多轮目标 | 周丽C | `zhouli-C` | ☐ | 0 | #__ | #__ |
 | S6 dynamic workflows | 周丽C | `zhouli-C` | ☐ | 0 | #__ | 同 S5（合并为 1 个） |
@@ -172,16 +172,16 @@
 
 | # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | 第二个 agent loop 实例 + 独立 JSONL | 两路互不阻塞 | | S3-1 |
-| 2 | | | `/btw <问题>` 命令与快捷键 | 面板独立滚动 | | S3-2 |
-| 3 | | | 独立 token 计量显示 | 主/旁 token 分开 | | S3-3 |
-| 4 | | | 可选"`合并回主会话`"入口 | 不点则主历史无记录 | | S3-4 |
+| 1 | 2026-12-06 | 郭夏琪B | `pi.exec(process.execPath, [cli, "-p", "--mode", "json", "--session-dir", <独立目录>, "--no-extensions", ..., "--", question])` | 两路互不阻塞 | 主任务的 bash 工具运行到 `Elapsed 19.2s` 时，旁路已经完成：`旁路回答完成（in 1231 / out 458 tokens）`；旁路 JSONL 独立位于 `D:\soft\tmp\pi-btw-...\2026-...jsonl`；主会话文件未出现该问题 | S3-1 |
+| 2 | 2026-12-06 | 郭夏琪B | `/btw <问题>`、`/btw panel`；`Ctrl+Alt+B` 快捷键；`ctx.ui.custom` overlay + 独立滚动 offset | 面板独立滚动 | `/btw panel` 打开浮层，PageDown 后 footer 为 `(17-49/49)`；`Ctrl+Alt+B` 打开输入框并完成一次旁路回答 | S3-2 |
+| 3 | 2026-12-06 | 郭夏琪B | 主会话 assistant usage 求和；旁路子进程 `turn_end` usage 求和 | 主/旁 token 分开 | notify：`主会话 in/out 142/74，旁路 in/out 10.4k/1.1k`；面板 header：`[BTW] 主 in/out 142/74，旁 in/out 5.3k/1.8k` | S3-3 |
+| 4 | 2026-12-06 | 郭夏琪B | `/btw merge` → `pi.sendMessage({customType:"btw-answer", display:true})`；默认不写主会话 | 不点则主历史无记录 | 合并前主 Session JSONL 不含旁路问题（`main polluted before merge: false`），合并后含 `btw-answer`；S3-4 主 transcript 只有主任务 | S3-4 |
 
 ### 5.2 代码改动清单
 
 | 文件 | 改动摘要 | 行数 | commit |
 |---|---|---|---|
-| `.pi/extensions/btw/index.ts` | | | |
+| `.pi/extensions/btw/index.ts` | 独立 `pi -p --mode json` 子进程 + 独立 Session JSONL；`/btw` 子命令；`Ctrl+Alt+B`；overlay 面板与独立滚动；主/旁 token 统计；`/btw merge` 自定义消息；限流/失败提示 | 561 | `f8a5321cd` |
 
 ### 5.3 截图证明
 
@@ -195,15 +195,26 @@
 
 ### 5.4 验收
 
-- [ ] 正常：主任务不停，旁路 1 轮内给出回答
-- [ ] 边界：模型限流时旁路提示"稍后再试"，主任务不受影响
-- [ ] 回归：`/new`、`/fork`、`/compact` 行为不变
+- [x] 正常：主任务不停，旁路 1 轮内给出回答
+- [x] 边界：模型限流时旁路提示"稍后再试"，主任务不受影响
+- [x] 回归：`/new`、`/fork`、`/compact` 行为不变
 
 **证据**：
 
+- 正常：主任务仍在执行 bash（`Elapsed 19.2s`）时旁路回答完成；`/btw panel` 可查看完整问答；主任务随后正常返回 `done`。
+- 边界：用临时假 `cli.js` 返回 `429 rate limit exceeded` 模拟限流，notify 为 `旁路被模型限流，请稍后再试；主任务不受影响`，主任务仍返回 `done`；测试后恢复真实 `cli.js`。
+- 回归：`/new` 后 `new_session: {"cancelled":false}`，旁路历史清零（`主会话 in/out 0/0 | 旁路 in/out 0/0`），新会话普通对话正常；`/compact` 在小会话上返回 `Nothing to compact (session too small)`，与插件无关；插件没有 hook `/fork`。
+- 构建：`npm run build` 退出码 0（在 S4 阶段验证；S3 只改 `.pi/extensions/btw`，不参与 packages 构建）。
+
 ### 5.5 交接 / 已知问题
 
-- 未解决：
+- 旁路子进程使用 `--no-extensions --no-skills --no-prompt-templates --no-mcp --no-context-files`，只带内置工具，不共享主会话上下文。
+- 每次 `/btw` 在系统临时目录新建独立 Session JSONL；目前不自动清理，保留作为证据。
+- 子进程启动约 3-6 秒，按"答完即走"设计，不支持旁路多轮追问；需要追加问题就再执行一次 `/btw`。
+- 面板是 overlay：Up/Down、PgUp/PgDn、Home/End 滚动，`m` 或 `/btw merge` 合并最后一条，Esc 关闭。
+- `Ctrl+Alt+B` 是快捷键（`Alt+B` 已被编辑器"向前删词"占用）。
+- 主 token 为当前 Session 内 assistant usage 之和；旁 token 为子进程 `turn_end` usage 之和。
+- 限流判断覆盖 `rate limit`、`429`、`quota`、`too many requests`、`limit exceeded`。
 
 ---
 
