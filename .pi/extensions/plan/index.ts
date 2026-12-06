@@ -2,8 +2,10 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type {
+    CustomEntry,
     ExtensionAPI,
     ExtensionContext,
+    SessionMessageEntry,
 } from "@earendil-works/pi-coding-agent";
 
 /**
@@ -44,6 +46,21 @@ type PlanStatus =
     | "executing";
 
 /**
+ * 校验从 Session 读回的状态值
+ *
+ * 持久化条目是磁盘输入，类型系统无法保证
+ * 旧版本或被手工编辑的条目仍然合法。
+ */
+function isPlanStatus(value: unknown): value is PlanStatus {
+    return (
+        value === "idle" ||
+        value === "planning" ||
+        value === "awaiting_approval" ||
+        value === "executing"
+    );
+}
+
+/**
  * 持久化状态
  */
 interface PlanState {
@@ -72,10 +89,7 @@ const PLAN_MODE_TOOLS = [
 function isAssistantMessage(
     message: AgentMessage,
 ): message is AssistantMessage {
-    return (
-        message.role === "assistant" &&
-        Array.isArray(message.content)
-    );
+    return message.role === "assistant";
 }
 
 /**
@@ -90,6 +104,32 @@ function getAssistantText(message: AssistantMessage): string {
         .map((item) => item.text)
         .join("\n")
         .trim();
+}
+
+/**
+ * 读取当前 Session 中最近的 Assistant 消息（最新在前）
+ *
+ * agent_settled 不带消息列表，agent_end 又只包含单次底层运行的消息，
+ * 因此从已落盘的 Session 条目读取完整对话。
+ */
+function getRecentAssistantMessages(
+    ctx: ExtensionContext,
+    fromIndex: number,
+): AssistantMessage[] {
+    return ctx.sessionManager
+        .getEntries()
+        .slice(fromIndex)
+        .filter(
+            (
+                entry,
+            ): entry is SessionMessageEntry & {
+                message: AssistantMessage;
+            } =>
+                entry.type === "message" &&
+                entry.message.role === "assistant",
+        )
+        .map((entry) => entry.message)
+        .reverse();
 }
 
 /**
@@ -264,6 +304,9 @@ function createIdleState(): PlanState {
 
 export default function planExtension(pi: ExtensionAPI) {
     let state: PlanState = createIdleState();
+    // 本轮规划开始时的 Session 条目数；只解析本轮新增的消息，
+    // 避免模型没有产出 JSON 时误用历史对话里的旧计划。
+    let planStartEntryCount = 0;
 
     /**
      * 保存状态到当前 Session
@@ -282,17 +325,17 @@ export default function planExtension(pi: ExtensionAPI) {
         if (state.status === "planning") {
             ctx.ui.setStatus(
                 "plan-mode",
-                ctx.ui.theme.fg("warning", "📋 正在规划"),
+                ctx.ui.theme.fg("warning", "[PLAN] 正在规划"),
             );
         } else if (state.status === "awaiting_approval") {
             ctx.ui.setStatus(
                 "plan-mode",
-                ctx.ui.theme.fg("warning", "⏸ 等待批准"),
+                ctx.ui.theme.fg("warning", "[WAIT] 等待批准"),
             );
         } else if (state.status === "executing") {
             ctx.ui.setStatus(
                 "plan-mode",
-                ctx.ui.theme.fg("success", "▶ 正在执行计划"),
+                ctx.ui.theme.fg("success", "[EXEC] 正在执行计划"),
             );
         } else {
             ctx.ui.setStatus("plan-mode", undefined);
@@ -302,7 +345,7 @@ export default function planExtension(pi: ExtensionAPI) {
             const lines = [
                 `计划：${state.plan.summary}`,
                 ...state.plan.steps.map((step) => {
-                    const mark = step.completed ? "☑" : "☐";
+                    const mark = step.completed ? "[x]" : "[ ]";
                     return `${mark} ${step.id}. ${step.action}`;
                 }),
             ];
@@ -367,6 +410,8 @@ export default function planExtension(pi: ExtensionAPI) {
 
         saveState();
         updateUI(ctx);
+
+        planStartEntryCount = ctx.sessionManager.getEntries().length;
 
         const prompt = `
 请先分析当前项目，制定实施计划，不要修改任何文件。
@@ -597,15 +642,27 @@ ${allowedFiles}
     /**
      * 规划完成后提取结构化计划
      */
-    pi.on("agent_end", async (event, ctx) => {
+    pi.on("agent_settled", async (event, ctx) => {
         if (state.status !== "planning") {
             return;
         }
 
-        // 从最新的 Assistant 消息开始反向查找
-        const assistantMessages = [...event.messages]
-            .reverse()
-            .filter(isAssistantMessage);
+        if (event.aborted) {
+            resetPlan(ctx);
+
+            ctx.ui.notify(
+                "规划已中止，已退出 Plan Mode 并恢复原有工具。",
+                "warning",
+            );
+
+            return;
+        }
+
+        // 从本轮最新的 Assistant 消息开始反向查找
+        const assistantMessages = getRecentAssistantMessages(
+            ctx,
+            planStartEntryCount,
+        );
 
         let plan: Plan | null = null;
 
@@ -678,17 +735,17 @@ ${allowedFiles}
 
         const text = getAssistantText(event.message);
 
+        // 步骤按计划顺序执行。模型可能只在最后一条回复里标记最后一个步骤，
+        // 因此报告第 N 步完成时，把它之前的步骤也视为完成。
         for (const match of text.matchAll(
-            /\[DONE\s*:?\s*(\d+)\]/gi,
+            /\[DONE[^\]]*?(\d+)\]/gi,
         )) {
             const stepId = Number(match[1]);
 
-            const step = state.plan.steps.find(
-                (item) => item.id === stepId,
-            );
-
-            if (step) {
-                step.completed = true;
+            for (const step of state.plan.steps) {
+                if (step.id <= stepId) {
+                    step.completed = true;
+                }
             }
         }
 
@@ -699,7 +756,7 @@ ${allowedFiles}
     /**
      * 执行完成后清理状态
      */
-    pi.on("agent_end", async (_event, ctx) => {
+    pi.on("agent_settled", async (_event, ctx) => {
         if (
             state.status !== "executing" ||
             !state.plan
@@ -740,21 +797,18 @@ ${allowedFiles}
         const lastEntry = [...entries]
             .reverse()
             .find(
-                (entry: any) =>
+                (
+                    entry,
+                ): entry is CustomEntry<Partial<PlanState>> =>
                     entry.type === "custom" &&
                     entry.customType === "plan-state",
-            ) as any;
+            );
 
         if (lastEntry?.data) {
-            const saved = lastEntry.data as Partial<PlanState>;
+            const saved = lastEntry.data;
 
             if (
-                (
-                    saved.status === "idle" ||
-                    saved.status === "planning" ||
-                    saved.status === "awaiting_approval" ||
-                    saved.status === "executing"
-                ) &&
+                isPlanStatus(saved.status) &&
                 typeof saved.requirement === "string" &&
                 Array.isArray(saved.toolsBeforePlan)
             ) {
