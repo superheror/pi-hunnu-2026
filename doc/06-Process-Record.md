@@ -45,7 +45,7 @@
 | S6 dynamic workflows | 周丽C | `zhouli-C` | ✔ | 5 | [#10](https://github.com/superheror/pi-hunnu-2026/issues/10) | 同 S5（[#11](https://github.com/superheror/pi-hunnu-2026/pull/11)） |
 | S7 skill: playwright-cli | 阳凌杰D | `yanglingjie-D` | ✔ | 5 | [#3](https://github.com/superheror/pi-hunnu-2026/issues/3) | [#5](https://github.com/superheror/pi-hunnu-2026/pull/5) |
 | S8 skill: markdown-converter | 阳凌杰D | `yanglingjie-D` | ✔ | 2（共用 S7-1） | [#4](https://github.com/superheror/pi-hunnu-2026/issues/4) | 同 S7（[#5](https://github.com/superheror/pi-hunnu-2026/pull/5)） |
-| 集成验收（8 项同装） | 全员 | `integration-test-S9` | ☑ | 15 | 15 | 16 |
+| 集成验收（8 项同装） | 全员 | `integration-test-S9` | ☑ | 15 | [#15](https://github.com/superheror/pi-hunnu-2026/issues/15) | [#16](https://github.com/superheror/pi-hunnu-2026/pull/16)  |
 
 ## 2. 基线（开工前统一填写一次）
 
