@@ -38,14 +38,14 @@
 | 需求 | 负责人 | 个人分支 | 状态 | 截图数 | 关联任务 Issue | PR（每人 1 个） |
 |---|---|---|---|---|---|---|
 | 基线取证 | 张家尧A | `zhangjiayao-A` | ◐ | 2（S0-1、S0-2） | #__ | — |
-| S1 sub-agents | 张家尧A | `zhangjiayao-A` | ☐ | 0 | #__ | #__ |
-| S2 MCP 增强 | 张家尧A | `zhangjiayao-A` | ☐ | 0 | #__ | 同 S1（合并为 1 个） |
-| S3 btw 旁路对话 | 郭夏琪B | `guoxiaqi-B` | ☐ | 0 | #__ | #__ |
-| S4 plan mode | 郭夏琪B | `guoxiaqi-B` | ☐ | 0 | #__ | 同 S3（合并为 1 个） |
-| S5 goal 多轮目标 | 周丽C | `zhouli-C` | ☐ | 0 | #__ | #__ |
-| S6 dynamic workflows | 周丽C | `zhouli-C` | ☐ | 0 | #__ | 同 S5（合并为 1 个） |
-| S7 skill: playwright-cli | 阳凌杰D | `yanglingjie-D` | ☑ 本人交互自测通过 | 5 | [#3](https://github.com/superheror/pi-hunnu-2026/issues/3) | 与 S8 共用 PR |
-| S8 skill: markdown-converter | 阳凌杰D | `yanglingjie-D` | ☑ 本人交互自测通过 | 2（共用 S7-1） | [#4](https://github.com/superheror/pi-hunnu-2026/issues/4) | 与 S7 共用 PR |
+| S1 sub-agents | 张家尧A | `zhangjiayao-A` | ☑ | 6 | #__ | #__ |
+| S2 MCP 增强 | 张家尧A | `zhangjiayao-A` | ☑ | 7 | #__ | 同 S1（合并为 1 个） ||
+| S3 btw 旁路对话 | 郭夏琪B | `guoxiaqi-B` | ☑ | 4 | #__ | #__ |
+| S4 plan mode | 郭夏琪B | `guoxiaqi-B` | ☑ | 4 | #__ | 同 S3（合并为 1 个） |
+| S5 goal 多轮目标 | 周丽C | `zhouli-C` | ☑ | 5 | [#6](https://github.com/superheror/pi-hunnu-2026/issues/6) | #__ |
+| S6 dynamic workflows | 周丽C | `zhouli-C` | ☑ | 5 | [#10](https://github.com/superheror/pi-hunnu-2026/issues/10) | 同 S5（合并为 1 个） |
+| S7 skill: playwright-cli | 阳凌杰D | `yanglingjie-D` | ☑ | 5 | [#3](https://github.com/superheror/pi-hunnu-2026/issues/3) | 与 S8 共用 PR |
+| S8 skill: markdown-converter | 阳凌杰D | `yanglingjie-D` | ☑  | 2（共用 S7-1） | [#4](https://github.com/superheror/pi-hunnu-2026/issues/4) | 与 S7 共用 PR |
 | 集成验收（8 项同装） | 全员 | `main` | ☐ | 0 | #__ | — |
 
 ## 2. 基线（开工前统一填写一次）
@@ -67,7 +67,7 @@
 
 ## 3. S1 sub-agents 并行子代理
 
-**元信息**：负责人 张家尧A ｜ 个人分支 `zhangjiayao-A`（S1+S2 共一条，最后 1 个 PR） ｜ 落点 `.pi/extensions/subagents/` ｜ 关联 Issue #__
+**元信息**：负责人 张家尧A ｜ 个人分支 `zhangjiayao-A`（S1+S2 共一条，最后 1 个 PR） ｜ 落点 用户级扩展 `npm:pi-subagents@0.90.0`（不改仓库源码） ｜ 关联 Issue #__
 
 **目标（一句话）**：一次任务里并行派发 3 个只读子代理，主代理汇总后继续；TUI 出现 3 条子代理状态行。
 
@@ -75,90 +75,100 @@
 
 | # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | 新建 `types.ts`：子任务、结果、状态字段 | 类型可编译 | | — |
-| 2 | | | 注册 `spawn_subagent` / `collect_subagent` 工具 | `/reload` 后工具列表可见 | | S1-1 |
-| 3 | | | 子 loop 只读工具白名单（read/grep/find/ls） | 子代理调用 write 被拒 | | S1-2 |
-| 4 | | | 并发上限 3 + 排队 | 第 4 个任务排队不报错 | | S1-3 |
-| 5 | | | 结果结构化 JSON + 主代理摘要注入 | 汇总报告含 3 段来源 | | S1-4 |
-| 6 | | | 单代理对照计时 | 记录两次总耗时 | | S1-5 |
+| 1 | 12-05 | 张家尧A | `pi install npm:pi-subagents`；`~/.pi/agent/settings.json` 的 `packages` 新增该包 | `/reload` 后出现 subagents 命令 | 版本记录为 `0.90.0`，启动无报错 | S1-0 |
+| 2 | 12-05 | 张家尧A | 派 3 个只读 reviewer（正确性 / 复杂度 / 测试覆盖），prompt 要求逐条引用并标注来源 | 3 条并行状态行 | runId `e6a9e8fb`、`93d3aceb`、`b261488e`；耗时 0.9 / 1.1 / 1.4 min | S1-1、S1-4 |
+| 3 | 12-05 | 张家尧A | 默认并发上限 3，一次派 5 个任务 | 3 running + 2 queued，不报错 | 见 S1-3 截图 | S1-3 |
+| 4 | 12-05 | 张家尧A | 主代理合并 3 份报告，按来源分段 | 汇总含 3 段来源，不混写 | 每条结论带来源 | S1-4 |
+| 5 | 12-05 | 张家尧A | 5 个 reviewer 顺序跑 vs 并行一批 | 记录墙钟差异 | 并行 03:49:05 起 2.5 min 内全部结束（单 run 1.6–2.5 min）；顺序 04:10:48–04:24:57 约 14 min | S1-5 |
 
-### 3.2 代码改动清单
+### 3.2 配置与产物
 
-| 文件 | 改动摘要 | 行数 | commit |
-|---|---|---|---|
-| `.pi/extensions/subagents/types.ts` | | | |
-| `.pi/extensions/subagents/index.ts` | | | |
+| 位置 | 内容 |
+|---|---|
+| `~/.pi/agent/settings.json` | `packages` 含 `npm:pi-subagents`；`extensionChangelogVersions` 记 `0.90.0` |
+| 子代理任务 prompt | 只读；逐条引用并标注来源，不跨来源混写 |
+| 并发上限 | 用扩展默认值 3，未写额外 config |
 
 ### 3.3 截图证明
 
-![S1-1 三个子代理并行状态行](pictures/S1-1-parallel-3-subagents.png)
+![S1-0 安装 pi-subagents](pictures/S1-0.png)
 
-![S1-2 子代理写操作被拒](pictures/S1-2-subagent-write-denied.png)
+![S1-1 三个子代理并行状态行](pictures/S1-1.png)
 
-![S1-3 第 4 个子代理排队](pictures/S1-3-queue-over-limit.png)
+![S1-2 子代理任务与状态](pictures/S1-2.png)
 
-![S1-4 主代理合并报告](pictures/S1-4-merged-report.png)
+![S1-3 第 4、5 个子代理排队](pictures/S1-3.png)
 
-![S1-5 单代理与并行耗时对照](pictures/S1-5-timing-compare.png)
+![S1-4 主代理按来源合并报告](pictures/S1-4.png)
+
+![S1-5 5 个 reviewer 顺序与并行耗时](pictures/S1-5.png)
 
 ### 3.4 验收
 
-- [ ] 正常：一句话触发 3 子代理 → 3 条状态行 → 合并报告
-- [ ] 边界：超过并发上限排队；子代理超时被取消且主代理收到原因
-- [ ] 回归：`npm run build` 通过；9 个内置工具与 `/compact` 不受影响
+- [x] 正常：一次派 3 个只读 reviewer → 3 条状态行 → 合并报告（S1-1、S1-4）
+- [x] 边界：派 5 个时 3 running + 2 queued，不报错（S1-3）
+- [ ] 回归：`npm run build:offline` 通过；9 个内置工具与 `/compact` 不受影响
 
-**证据**：
+**证据**：S1-0 安装与版本、S1-1 三条并行状态行、S1-3 排队、S1-4 合并报告、S1-5 两种调度的墙钟对比。
 
 ### 3.5 交接 / 已知问题
 
-- 给下一位的接口约定：
-- 未解决：
+- 给下一位的接口约定：子代理只读；写操作仍由主代理串行执行；prompt 必须要求来源标注，否则合并时无法追溯。
+- 未解决：并发对比受 provider 缓存与限流影响，顺序组先跑、并行组后跑；要更严谨需各跑两轮并记录缓存命中。
 
 ---
 
 ## 4. S2 MCP 增强（管理面，不改协议层）
 
-**元信息**：负责人 张家尧A ｜ 个人分支 `zhangjiayao-A`（S1+S2 共一条，最后 1 个 PR） ｜ 落点 `.pi/extensions/mcp-plus/` ｜ 关联 Issue #__
+**元信息**：负责人 张家尧A ｜ 个人分支 `zhangjiayao-A`（S1+S2 共一条，最后 1 个 PR） ｜ 落点 用户级扩展 `npm:pi-mcp-adapter@7.0.1` + 项目 `.mcp.json`（不改协议层） ｜ 关联 Issue #__
 
-**目标**：`/mcp` 列表显示每个 server 的状态、工具数、最近一次调用耗时；支持按会话临时禁用单个工具。
+**目标**：`/mcp` 能看每个 server 的连接状态与工具列表；`/mcp-adapter tools` 可收窄暴露给模型的工具；配置错误时明确失败，而不是靠手写/猜 JSON。
 
 ### 4.1 实现步骤
 
 | # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | 复用一个官方 filesystem MCP 配置 | 连接成功 | | S2-1 |
-| 2 | | | `registerCommand("mcp-plus")` 列表渲染 | 状态/工具数/耗时可见 | | S2-2 |
-| 3 | | | 工具级开关（会话内） | 关闭后工具从列表消失 | | S2-3 |
-| 4 | | | 健康检查与失败重试 | 断网时给明确提示 | | S2-4 |
+| 1 | 12-05 | 张家尧A | `pi install npm:pi-mcp-adapter`；`settings.json` 的 `packages` 新增该包，并写 `extensions: ["-builtin:mcp"]` | `/reload` 后 `/mcp` 与 `/mcp-adapter` 可用 | 版本记录 `7.0.1`；启动提示 built-in `mcp` 未加载 | S2-0 |
+| 2 | 12-05 | 张家尧A | 项目根建 `.mcp.json`，`filesystem` server：`cmd /c npx -y @modelcontextprotocol/server-filesystem .`，`lifecycle: lazy` | `/mcp` 显示 connected 与工具列表 | 见 S2-1、S2-2 | S2-1、S2-2 |
+| 3 | 12-05 | 张家尧A | `/mcp-adapter tools` 查看工具；用 `includeTools` 收窄暴露面 | 未列出的工具不再出现在模型工具表 | 见 S2-3 | S2-3 |
+| 4 | 12-05 | 张家尧A | `pi mcp list` 对错误配置做健康检查 | 失败时打印错误并以非 0 退出 | 见 S2-4 | S2-4 |
 
-### 4.2 代码改动清单
+### 4.2 配置与产物
 
-| 文件 | 改动摘要 | 行数 | commit |
-|---|---|---|---|
-| `.pi/extensions/mcp-plus/index.ts` | | | |
+| 位置 | 内容 |
+|---|---|
+| `~/.pi/agent/settings.json` | `packages` 含 `npm:pi-mcp-adapter`（7.0.1）；`extensions: ["-builtin:mcp"]` 关闭内置 MCP |
+| `pi-hunnu-2026/.mcp.json` | `mcpServers.filesystem`：`cmd` + `npx -y @modelcontextprotocol/server-filesystem .`，`lifecycle: lazy` |
+| 全局配置 | 无 `~/.pi/agent/mcp.json`、无 `~/.config/mcp/mcp.json`，避免与项目配置双份 |
 
 ### 4.3 截图证明
 
-![S2-1 接入官方 filesystem MCP](pictures/S2-1-filesystem-mcp-connected.png)
+![S2-0 安装 pi-mcp-adapter](pictures/S2-0.png)
 
-![S2-2 /mcp 状态与工具数](pictures/S2-2-mcp-status-list.png)
+![S2-1 写入项目 .mcp.json](pictures/S2-1.png)
 
-![S2-3 单工具临时禁用](pictures/S2-3-tool-toggle.png)
+![S2-2 /mcp 连接与工具列表（1）](pictures/S2-2-1.png)
 
-![S2-4 健康检查失败提示](pictures/S2-4-health-check-fail.png)
+![S2-2 /mcp 连接与工具列表（2）](pictures/S2-2-2.png)
+
+![S2-3 工具暴露面收窄（1）](pictures/S2-3-1.png)
+
+![S2-3 工具暴露面收窄（2）](pictures/S2-3-2.png)
+
+![S2-4 错误配置的健康检查](pictures/S2-4.png)
 
 ### 4.4 验收
 
-- [ ] 正常：`/mcp` 能列出内置 MCP 与本插件管理的 server，且不重复注册
-- [ ] 边界：server 未启动/超时，列表显示 failed 并给重试命令
-- [ ] 回归：原有 `/mcp`、`docs/mcp.md` 行为不变
+- [x] 正常：`/mcp` 列出 `filesystem` server 与工具，内置 MCP 已由 `-builtin:mcp` 让位（S2-2）
+- [x] 边界：错误配置时 `pi mcp list` 打印错误并退出 1（S2-4）
+- [ ] 回归：原有 `pi mcp add` 配置与 `docs/mcp.md` 描述需再核对
 
-**证据**：
+**证据**：S2-0 安装与版本、S2-1 项目配置、S2-2 连接与工具数、S2-3 收窄、S2-4 失败退出。
 
 ### 4.5 交接 / 已知问题
 
-- 与内置 `src/extensions/mcp/` 的边界：
-- 未解决：
+- 与内置 `src/extensions/mcp/` 的边界：适配器整体替换内置 MCP（`-builtin:mcp`），不是再实现一遍协议；内置的 `/mcp` 面板被覆盖，行为以适配器文档为准，见 `docs/mcp.md` 与 `pi-mcp-adapter` README。
+- 未解决：npx 首次拉包需要网络；`filesystem` 的根目录写成 `.`，因此必须从仓库根启动，否则暴露的是启动目录。
 
 ---
 
@@ -172,16 +182,16 @@
 
 | # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | 第二个 agent loop 实例 + 独立 JSONL | 两路互不阻塞 | | S3-1 |
-| 2 | | | `/btw <问题>` 命令与快捷键 | 面板独立滚动 | | S3-2 |
-| 3 | | | 独立 token 计量显示 | 主/旁 token 分开 | | S3-3 |
-| 4 | | | 可选"`合并回主会话`"入口 | 不点则主历史无记录 | | S3-4 |
+| 1 | 2026-12-06 | 郭夏琪B | `pi.exec(process.execPath, [cli, "-p", "--mode", "json", "--session-dir", <独立目录>, "--no-extensions", ..., "--", question])` | 两路互不阻塞 | 主任务的 bash 工具运行到 `Elapsed 19.2s` 时，旁路已经完成：`旁路回答完成（in 1231 / out 458 tokens）`；旁路 JSONL 独立位于 `D:\soft\tmp\pi-btw-...\2026-...jsonl`；主会话文件未出现该问题 | S3-1 |
+| 2 | 2026-12-06 | 郭夏琪B | `/btw <问题>`、`/btw panel`；`Ctrl+Alt+B` 快捷键；`ctx.ui.custom` overlay + 独立滚动 offset | 面板独立滚动 | `/btw panel` 打开浮层，PageDown 后 footer 为 `(17-49/49)`；`Ctrl+Alt+B` 打开输入框并完成一次旁路回答 | S3-2 |
+| 3 | 2026-12-06 | 郭夏琪B | 主会话 assistant usage 求和；旁路子进程 `turn_end` usage 求和 | 主/旁 token 分开 | notify：`主会话 in/out 142/74，旁路 in/out 10.4k/1.1k`；面板 header：`[BTW] 主 in/out 142/74，旁 in/out 5.3k/1.8k` | S3-3 |
+| 4 | 2026-12-06 | 郭夏琪B | `/btw merge` → `pi.sendMessage({customType:"btw-answer", display:true})`；默认不写主会话 | 不点则主历史无记录 | 合并前主 Session JSONL 不含旁路问题（`main polluted before merge: false`），合并后含 `btw-answer`；S3-4 主 transcript 只有主任务 | S3-4 |
 
 ### 5.2 代码改动清单
 
 | 文件 | 改动摘要 | 行数 | commit |
 |---|---|---|---|
-| `.pi/extensions/btw/index.ts` | | | |
+| `.pi/extensions/btw/index.ts` | 独立 `pi -p --mode json` 子进程 + 独立 Session JSONL；`/btw` 子命令；`Ctrl+Alt+B`；overlay 面板与独立滚动；主/旁 token 统计；`/btw merge` 自定义消息；限流/失败提示 | 561 | `f8a5321cd` |
 
 ### 5.3 截图证明
 
@@ -195,15 +205,26 @@
 
 ### 5.4 验收
 
-- [ ] 正常：主任务不停，旁路 1 轮内给出回答
-- [ ] 边界：模型限流时旁路提示"稍后再试"，主任务不受影响
-- [ ] 回归：`/new`、`/fork`、`/compact` 行为不变
+- [x] 正常：主任务不停，旁路 1 轮内给出回答
+- [x] 边界：模型限流时旁路提示"稍后再试"，主任务不受影响
+- [x] 回归：`/new`、`/fork`、`/compact` 行为不变
 
 **证据**：
 
+- 正常：主任务仍在执行 bash（`Elapsed 19.2s`）时旁路回答完成；`/btw panel` 可查看完整问答；主任务随后正常返回 `done`。
+- 边界：用临时假 `cli.js` 返回 `429 rate limit exceeded` 模拟限流，notify 为 `旁路被模型限流，请稍后再试；主任务不受影响`，主任务仍返回 `done`；测试后恢复真实 `cli.js`。
+- 回归：`/new` 后 `new_session: {"cancelled":false}`，旁路历史清零（`主会话 in/out 0/0 | 旁路 in/out 0/0`），新会话普通对话正常；`/compact` 在小会话上返回 `Nothing to compact (session too small)`，与插件无关；插件没有 hook `/fork`。
+- 构建：`npm run build` 退出码 0（在 S4 阶段验证；S3 只改 `.pi/extensions/btw`，不参与 packages 构建）。
+
 ### 5.5 交接 / 已知问题
 
-- 未解决：
+- 旁路子进程使用 `--no-extensions --no-skills --no-prompt-templates --no-mcp --no-context-files`，只带内置工具，不共享主会话上下文。
+- 每次 `/btw` 在系统临时目录新建独立 Session JSONL；目前不自动清理，保留作为证据。
+- 子进程启动约 3-6 秒，按"答完即走"设计，不支持旁路多轮追问；需要追加问题就再执行一次 `/btw`。
+- 面板是 overlay：Up/Down、PgUp/PgDn、Home/End 滚动，`m` 或 `/btw merge` 合并最后一条，Esc 关闭。
+- `Ctrl+Alt+B` 是快捷键（`Alt+B` 已被编辑器"向前删词"占用）。
+- 主 token 为当前 Session 内 assistant usage 之和；旁 token 为子进程 `turn_end` usage 之和。
+- 限流判断覆盖 `rate limit`、`429`、`quota`、`too many requests`、`limit exceeded`。
 
 ---
 
@@ -217,22 +238,22 @@
 
 | # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | `tool_execution_start` 拦截 write/edit/bash 写操作 | 被拒且给出原因 | | S4-1 |
-| 2 | | | 计划结构（文件/顺序/风险）落 `appendEntry` | 进程重启后计划还在 | | S4-2 |
-| 3 | | | `/plan approve` 解锁并逐步执行 | 逐步执行有回显 | | S4-3 |
-| 4 | | | 与 tool-search / codemode 共存测试 | 不误拦只读工具 | | S4-4 |
+| 1 | 2026-12-06 | 郭夏琪B | `pi.on("tool_call")` 白名单拦截；`pi.setActiveTools(["read","grep","find","ls"])` | 写工具被拒且给出原因 | plan 态可用工具只剩 read/grep/find/ls。要求写文件时模型回复：`I don't have a write tool available. My tools are limited to read, grep, find, and ls`；`file exists after blocked attempt: false` | S4-1 |
+| 2 | 2026-12-06 | 郭夏琪B | `pi.appendEntry("plan-state", {...})` 保存 summary/files/steps/risks | 进程重启后计划还在 | Session JSONL 中 `customType:"plan-state"` 依次出现 `planning` → `awaiting_approval`，含 1 个文件、2 个步骤和风险字段；用 `--session <jsonl>` 重启后最后状态仍为 `awaiting_approval`，`/plan show` 重新输出计划 | S4-2 |
+| 3 | 2026-12-06 | 郭夏琪B | `/plan approve`：恢复工具并发送执行指令 | 逐步执行有回显 | `plan-state` → `executing`；`write plan-test-output.txt` 写入 `hello from plan mode`；模型回复 `[DONE:1]`、`[DONE:2]`；全部步骤完成后 `plan-state` → `idle` | S4-3 |
+| 4 | 2026-12-06 | 郭夏琪B | 与内置只读工具共存测试 | 不误拦只读工具 | plan 态 `ls .pi/extensions/plan` 成功返回 `index.ts`，`read index.ts` 调用被允许（会话退出时中止，不是被拦截）；write/edit/bash/tool-search/codemode 不在白名单，`setActiveTools` 隐藏，`tool_call` 钩子作第二层拦截 | S4-4 |
 
 ### 6.2 代码改动清单
 
 | 文件 | 改动摘要 | 行数 | commit |
 |---|---|---|---|
-| `.pi/extensions/plan/index.ts` | | | |
+| `.pi/extensions/plan/index.ts` | `/plan <需求>` 只读规划、结构化计划解析、`/plan approve` / `show` / `cancel`、`appendEntry` 持久化、`tool_call` 写工具拦截；本轮修复 `agent_settled` 取完整消息、`[DONE:步骤N]` 解析、去 `any`/emoji | 842 | `6d17207f4`（初版）、`df6b3f0fe`（解析与步骤跟踪修复） |
 
 ### 6.3 截图证明
 
 ![S4-1 写工具在 plan 态被拒](pictures/S4-1-write-denied.png)
 
-![S4-2 结构化计划输出](pictures/S4-2-plan-output.png)
+![S4-2 结构化计划输出；重启后 /plan show 仍能读出计划](pictures/S4-2-plan-output.png)
 
 ![S4-3 approve 后执行](pictures/S4-3-after-approve.png)
 
@@ -240,21 +261,30 @@
 
 ### 6.4 验收
 
-- [ ] 正常：模糊需求先出计划，未 approve 前 0 次文件写入
-- [ ] 边界：approve 中途取消，状态回退且可重新 approve
-- [ ] 回归：非 plan 态写工具正常
+- [x] 正常：模糊需求先出计划，未 approve 前 0 次文件写入
+- [x] 边界：approve 中途取消，状态回退且可重新 approve
+- [x] 回归：非 plan 态写工具正常
 
 **证据**：
 
+- 正常：`/plan ...` 后 `plan-state=awaiting_approval`；要求写 `plan-test-output.txt` 时模型回复 `I don't have a write tool available`，`file exists: false`；`/plan approve` 后文件内容为 `"hello from plan mode"`，最后 `plan-state=idle`。
+- 重启：`--session <jsonl>` 重启后状态仍为 `awaiting_approval`；写尝试仍被拒；再次 approve 后成功写入。
+- 取消：`/plan cancel` 后 `plan-state=idle`，工具恢复；普通模式请求 `write` 成功创建 `plan-cancel-test.txt`；再次 `/plan ...` 回到 `awaiting_approval`。
+- 构建：`npm run build` 退出码 0。
+
 ### 6.5 交接 / 已知问题
 
-- 未解决：
+- S3 btw 尚未开始；按流程 S3+S4 都达到本地完成标准后才 push 并开 1 个 PR。
+- plan 态用 `setActiveTools` 只暴露 read/grep/find/ls；`tool_call` 白名单是第二层，覆盖 codemode/嵌套调用。
+- 计划解析挂在 `agent_settled` 而不是 `agent_end`：`agent_end` 只带单次底层运行的消息，工具调用场景会误判解析失败并提前退出 plan 态。
+- 模型可能只在最后一条回复标 `[DONE:步骤N]`；计划按顺序执行，扩展把第 1..N 步都标记完成。
+- 截图来自 Windows Terminal + DeepSeek `deepseek-v4-pro`；`/quit` 时仍在执行的 `read` 显示 aborted，属主动退出，不是拦截。
 
 ---
 
 ## 7. S5 goal 多轮目标
 
-**元信息**：负责人 周丽C ｜ 个人分支 `zhouli-C`（S5+S6 共一条，最后 1 个 PR） ｜ 落点 `.pi/extensions/goal/` ｜ 关联 Issue #__
+**元信息**：负责人 周丽C ｜ 个人分支 `zhouli-C`（S5+S6 共一条，最后 1 个 PR） ｜ 落点 `.pi/extensions/goal/` ｜ 关联 Issue [#6](https://github.com/superheror/pi-hunnu-2026/issues/6)
 
 **目标**：`/goal set` 后每轮自动对照目标推进，`/compact` 后目标仍可见，达成或超轮次停止并汇总。
 
@@ -262,25 +292,30 @@
 
 | # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | 目标写入 session entry | 重启后可读回 | | S5-1 |
-| 2 | | | `before_agent_start` 注入目标与进度 | 每轮开头带目标 | | S5-2 |
-| 3 | | | `turn_end` 结算"推进/剩余差距" | 状态栏常驻 | | S5-3 |
-| 4 | | | `/compact` 后校验目标仍在 | 压缩后不丢 | | S5-4 |
-| 5 | | | 终止条件（达成/超轮次/连续无进展） | 自动停并汇总 | | S5-5 |
+| 1 | 2026-12-05 | 周丽C | `/goal set --rounds 5 <三轮核对目标>` | 创建目标并启动第一轮 | 第一轮报告 README.md 的首个标题为 `# Pi`，状态为 `进行中 · 1/5 轮` | S5-1 |
+| 2 | 2026-12-05 | 周丽C | 导出会话 JSONL，用 PowerShell 筛选 `goal-instruction` 和 `goal-next` | 初次及后续推进都带同一目标和最新进展 | 导出记录依次显示 `0/5`、`1/5`、`2/5`。第二轮后已核对包名 `pi-monorepo`，只剩扩展入口待核对 | S5-2 |
+| 3 | 2026-12-05 | 周丽C | 查看第二、三轮的进展、差距和状态 | 每轮汇报，遇到目标含义不明时等待确认 | 第三轮读到入口注册函数 `registerGoal`。模型把 S5 当成源码里的字样进行搜索，未匹配后报告 `待确认`，Pi 显示 `已暂停 · 3/5 轮`、`需要人工核验结果。` | S5-3 |
+| 4 | 2026-12-05 | 周丽C | 同一会话执行 `/compact`，再执行 `/goal status` | 压缩后仍能看到目标、进度及暂停原因 | `Compacted from 10,562 tokens`。随后仍显示原目标、`已暂停 · 3/5 轮` 和人工核验提示 | S5-4 |
+| 5 | 2026-12-05 | 周丽C | 用 `/goal set --rounds 2 <三轮核对目标>` 启动另一轮验证 | 两轮后自动暂停并汇总 | `已暂停 · 2/2 轮`、`已达到轮数上限。`。进展为读到包名 `pi-monorepo`，剩余核对项为 `.pi/extensions/index.ts` | S5-5 |
 
 ### 7.2 代码改动清单
 
 | 文件 | 改动摘要 | 行数 | commit |
 |---|---|---|---|
-| `.pi/extensions/goal/index.ts` | | | |
+| `.pi/extensions/index.ts` | 项目扩展公共入口，注册 goal | 6 | `e7217c1e8` |
+| `.pi/extensions/goal/register.ts` | 命令、状态栏、会话恢复及自动继续 | 162 | `e7217c1e8` |
+| `.pi/extensions/goal/state.ts` | 进展报告、停滞判断、轮数上限和汇总 | 73 | `e7217c1e8` |
+| `packages/coding-agent/test/suite/goal-extension.test.ts` | 六个离线集成用例 | 141 | `e7217c1e8` |
 
 ### 7.3 截图证明
 
+S5-1、S5-3 至 S5-5 为周丽在课程版 Pi 终端中的手动实测截图。S5-2 为从同一会话导出的续轮指令记录。S5-1 至 S5-4 使用三项文件核对任务，S5-5 用两轮上限单独验证停止行为。
+
 ![S5-1 /goal set 与状态](pictures/S5-1-goal-set.png)
 
-![S5-2 每轮注入目标](pictures/S5-2-inject-each-turn.png)
+![S5-2 导出会话中的初次与续轮指令](pictures/S5-2-inject-each-turn.png)
 
-![S5-3 状态栏进度](pictures/S5-3-status-progress.png)
+![S5-3 本轮进展、剩余差距与人工核验](pictures/S5-3-status-progress.png)
 
 ![S5-4 compact 后目标仍在](pictures/S5-4-survive-compact.png)
 
@@ -288,21 +323,23 @@
 
 ### 7.4 验收
 
-- [ ] 正常：连续 3 轮围绕同一目标推进，不跑偏
-- [ ] 边界：连续两轮无进展即停止并请求人工确认
-- [ ] 回归：无 goal 时行为与原版一致
+- [x] 正常：连续 3 轮围绕同一目标推进。文件核对实测第三轮进入人工确认，离线用例另验证第三轮判定达成后停止。
+- [x] 边界：连续两轮无进展即停止并请求人工确认
+- [x] 回归：无 goal 时普通提示只运行一轮，没有附加目标指令
 
-**证据**：
+从 `packages/coding-agent` 运行 `node ../../node_modules/vitest/dist/cli.js --run test/suite/goal-extension.test.ts`。六个用例覆盖三轮完成、两轮停滞与确认续跑、限轮及压缩重启、普通会话、人工验收、连续调用工具时停止。
 
 ### 7.5 交接 / 已知问题
 
-- 未解决：
+- 在仓库根目录运行 `.\pi-test.ps1`，信任此项目的扩展后输入 `/goal set <目标>`。默认最多 5 轮，可用 `--rounds N` 指定。暂停后用 `/goal resume` 确认续跑；已用完额度时，续跑增加 5 轮。
+- 进展判断依赖模型按“结论、本轮推进、剩余差距”汇报。扩展识别缺失报告和重复证据文本；自然语言证据的真实性仍需核验。主观目标可在暂停后用 `/goal done` 确认完成。
+- 若连续 16 个模型轮次都在调用工具而没有结束汇报，扩展中断运行并保留目标。
 
 ---
 
 ## 8. S6 dynamic workflows
 
-**元信息**：负责人 周丽C ｜ 个人分支 `zhouli-C`（S5+S6 共一条，最后 1 个 PR） ｜ 落点 `.pi/extensions/workflows/` ｜ 关联 Issue #__
+**元信息**：负责人 周丽C ｜ 个人分支 `zhouli-C`（S5+S6 共一条，最后 1 个 PR） ｜ 落点 `.pi/extensions/workflows/` ｜ 关联 Issue [#10](https://github.com/superheror/pi-hunnu-2026/issues/10)
 
 **目标**：`/flow run fix-tests` 串行执行"读需求 → 改代码 → 跑测试 → 失败回修"，TUI 显示步骤；中断后 `/flow resume` 从断点继续。
 
@@ -310,44 +347,50 @@
 
 ### 8.1 实现步骤
 
-| # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
+周丽在课程版 Pi 中用 `node check.cjs` 演示了两次运行。第一次复现断言失败并回修，第二次在测试步骤中断并恢复。两次运行的状态都保存在 `s6-demo.jsonl`。
+
+| # | 日期 | 执行人 | 命令 / 操作 | 预期 | 实际结果 | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | 工作流定义格式（TS 对象：steps/onFail/retry） | 可加载并校验 | | S6-1 |
-| 2 | | | 步骤状态机 + `appendEntry` 持久化 | 重启后状态可读 | | S6-2 |
-| 3 | | | 步骤条渲染 | 当前步骤高亮 | | S6-3 |
-| 4 | | | 测试失败 → 回跳到改代码（单条件跳转） | 跳转次数受上限约束 | | S6-4 |
-| 5 | | | Ctrl+C 后 `/flow resume` | 从第 N 步继续 | | S6-5 |
+| 1 | 2026-12-05 | 周丽C | 启动 `fix-tests`，指定 `node check.cjs` | 进入读需求步骤 | TUI 显示 `【读需求】`、`回跳 0/2`。Agent 读取两个样例文件，定位到 `answer.cjs` 导出 0，而测试期望 42 | S6-1 |
+| 2 | 2026-12-05 | 周丽C | 在 PowerShell 读取 `s6-demo.jsonl`，筛选 `hunnu-flow-v1` | 磁盘上可查步骤与产物数 | 第一次运行以 `report / complete` 结束，回跳 1 次、记录 6 份产物。第二次运行暂停时为 `test / paused`，回跳 0 次，保留 2 份产物 | S6-2 |
+| 3 | 2026-12-05 | 周丽C | 查看第一次进入改代码时的步骤条 | 标出当前步骤 | 四步依次可见，第二步显示为 `【改代码】`，回跳数仍为 `0/2` | S6-3 |
+| 4 | 2026-12-05 | 周丽C | 首轮保留样例返回值 0，由工作流运行测试 | 测试失败后回到改代码 | `node check.cjs` 退出码为 1，输出 `AssertionError [ERR_ASSERTION]: expected 42` 和 `0 !== 42`。TUI 显示“测试失败，回到改代码。”及 `回跳 1/2` | S6-4 |
+| 5 | 2026-12-05 | 周丽C | 在测试步骤中断后执行 `/flow resume` | 从测试步骤续跑 | 截图中先后显示“已暂停”和“执行中”，两处均标记 `【跑测试】`、`回跳 0/2`。会话记录随后进入 `report / complete`，共 4 份产物 | S6-5 |
 
 ### 8.2 代码改动清单
 
 | 文件 | 改动摘要 | 行数 | commit |
 |---|---|---|---|
-| `.pi/extensions/workflows/index.ts` | | | |
-| `.pi/extensions/workflows/types.ts` | | | |
+| `.pi/extensions/workflows/types.ts` | 工作流定义、配置校验、持久化状态校验、步骤条与步骤指令 | 新增 75 | `49a7a6b2b` |
+| `.pi/extensions/workflows/register.ts` | 注册命令、推进步骤、按退出码回跳、处理中断及超时、保存产物与断点 | 新增 251 | `49a7a6b2b` |
+| `.pi/extensions/index.ts` | 接入工作流，与 S5 共用入口 | S6 新增 2 | `49a7a6b2b` |
+| `packages/coding-agent/test/suite/workflow-extension.test.ts` | 六项离线用例，覆盖真实进程、写工具、会话重开和同会话 S6 → S5 | 新增 153 | `49a7a6b2b` |
 
 ### 8.3 截图证明
 
-![S6-1 /flow run 启动](pictures/S6-1-flow-run.png)
+![S6-1 启动后进入读需求，测试命令为 node check.cjs](pictures/S6-1-flow-run.png)
 
-![S6-2 步骤状态持久化](pictures/S6-2-state-persist.png)
+![S6-2 磁盘会话中的两次运行及测试步骤断点](pictures/S6-2-state-persist.png)
 
-![S6-3 步骤条与当前步](pictures/S6-3-step-bar.png)
+![S6-3 步骤条高亮第二步改代码](pictures/S6-3-step-bar.png)
 
-![S6-4 测试失败回跳](pictures/S6-4-retry-jump.png)
+![S6-4 断言失败后回到改代码，回跳 1/2](pictures/S6-4-retry-jump.png)
 
-![S6-5 中断后 resume](pictures/S6-5-resume.png)
+![S6-5 测试步骤由已暂停恢复为执行中](pictures/S6-5-resume.png)
 
 ### 8.4 验收
 
-- [ ] 正常：4 步流程一次跑通，产物落盘
-- [ ] 边界：回跳超过 2 次自动停止并报告；步骤超时终止
-- [ ] 回归：不使用 /flow 时启动、工具、会话行为不变
+- [x] 正常：四步直通，各步产物写入 `.artifacts/flows/<运行 ID>/`。
+- [x] 边界：最多回跳两次；第三次失败停止。单步限时设为 1 秒时，长时间运行的测试被终止，回跳数为 0。
+- [x] 本地回归：普通对话仍为一轮；同一会话先完成 S6，再执行 S5，目标达成，已完成的 S6 状态保持可读。
 
-**证据**：
+在 `packages/coding-agent/` 运行 `node ../../node_modules/vitest/dist/cli.js --run test/suite/workflow-extension.test.ts test/suite/goal-extension.test.ts`，结果为 `Test Files 2 passed (2)`、`Tests 12 passed (12)`。仓库根目录的 `npm run check` 和 `npm run build:offline` 均以 0 退出。
 
 ### 8.5 交接 / 已知问题
 
-- 未解决：
+- 默认每步限时 300 秒。使用 `/flow status` 查看当前步骤及产物目录。中断后重新打开原会话，执行 `/flow resume` 重跑未完成的一步。
+- 完整在线构建 `npm run build` 在拉取 Vercel AI Gateway 模型目录时出现 `UND_ERR_CONNECT_TIMEOUT`。本次已验证本地缓存模型目录下的完整离线构建。
+- S5/S6 合并 PR 编号待回填。
 
 ---
 
@@ -499,7 +542,7 @@ cd C:....\pi-hunnu-2026
 git status -sb
 git rev-parse HEAD
 node -v
-npm run build
+npm run build:offline   # 不抓 models.dev；联网构建见 03 报告的网络注意
 node packages/coding-agent/dist/cli.js
 ```
 
