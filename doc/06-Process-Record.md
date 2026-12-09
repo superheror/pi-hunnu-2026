@@ -44,8 +44,8 @@
 | S4 plan mode | 郭夏琪B | `guoxiaqi-B` | ☑ | 4 | #__ | 同 S3（合并为 1 个） |
 | S5 goal 多轮目标 | 周丽C | `zhouli-C` | ☑ | 5 | [#6](https://github.com/superheror/pi-hunnu-2026/issues/6) | #__ |
 | S6 dynamic workflows | 周丽C | `zhouli-C` | ☑ | 5 | [#10](https://github.com/superheror/pi-hunnu-2026/issues/10) | 同 S5（合并为 1 个） |
-| S7 skill: playwright-cli | 阳凌杰D | `yanglingjie-D` | ☐ | 0 | #__ | #__ |
-| S8 skill: markdown-converter | 阳凌杰D | `yanglingjie-D` | ☐ | 0 | #__ | 同 S7（合并为 1 个） |
+| S7 skill: playwright-cli | 阳凌杰D | `yanglingjie-D` | ☑ | 5 | [#3](https://github.com/superheror/pi-hunnu-2026/issues/3) | 与 S8 共用 PR |
+| S8 skill: markdown-converter | 阳凌杰D | `yanglingjie-D` | ☑  | 2（共用 S7-1） | [#4](https://github.com/superheror/pi-hunnu-2026/issues/4) | 与 S7 共用 PR |
 | 集成验收（8 项同装） | 全员 | `main` | ☐ | 0 | #__ | — |
 
 ## 2. 基线（开工前统一填写一次）
@@ -396,93 +396,122 @@ S5-1、S5-3 至 S5-5 为周丽在课程版 Pi 终端中的手动实测截图。S
 
 ## 9. S7 skill: playwright-cli
 
-**元信息**：负责人 阳凌杰D ｜ 个人分支 `yanglingjie-D`（S7+S8 共一条，最后 1 个 PR） ｜ 落点 `skills/playwright-cli/` ｜ 关联 Issue #__
+**负责人** 阳凌杰 D · **分支** `yanglingjie-D` · **关联任务 Issue** [#3](https://github.com/superheror/pi-hunnu-2026/issues/3)
 
-**目标**：自然语言"打开 localhost:3000 登录后截图结算页"能驱动浏览器并回传截图与断言结果。
+**目标** 在一次浏览器会话中打开本地登录页，填表、点击、断言结算提示并截图。
 
-### 9.1 实现步骤
+### 9.1 实现与实测
 
-| # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
-|---|---|---|---|---|---|---|
-| 1 | | | `SKILL.md`（name/description + 触发词 + 用法） | `/reload` 后 skill 列表出现 | | S7-1 |
-| 2 | | | `scripts/cli.mjs`：open/click/fill/screenshot/assert | 每个子命令输出 JSON | | S7-2 |
-| 3 | | | 浏览器二进制与依赖探测 | 缺失时提示安装命令 | | S7-3 |
-| 4 | | | 有头/无头切换与登录态传入 | 无头可跑通 | | S7-4 |
-
-### 9.2 代码改动清单
-
-| 文件 | 改动摘要 | 行数 | commit |
+| 步骤 | 命令或文件 | 实际结果 | 证据 |
 |---|---|---|---|
-| `skills/playwright-cli/SKILL.md` | | | |
-| `skills/playwright-cli/scripts/cli.mjs` | | | |
+| 加载项目 skill | 课程版 Pi 执行 `/reload` | `Reloaded keybindings, extensions, skills, prompts, themes, and context files`，资源列表包含两个 skill | S7-1 |
+| 浏览器流程 | `node --test .agents/skills/playwright-cli/test/browser.test.mjs` | 动态页面返回 `matched: true` 和 `Checkout ready`，PNG 已生成 | S7-2、S7-4 |
+| 缺浏览器 | 空浏览器缓存中运行 `cli.mjs check` | 退出 1，`Chromium is missing. Run: npm exec --prefix .agents/skills/playwright-cli -- playwright install chromium` | S7-3 |
+| 边界与登录态 | 同一测试运行 404、点击超时和 `--storage-state` | `Step 1 (open): HTTP 404.`；`Step 2 (click): timed out after 5000 ms.`；`storage state: Signed in` | S7-2 |
+| 本人交互自测 | 2026-12-05，完成 S8 后在同一 Pi 会话运行 `/skill:playwright-cli` | 打开本地模拟登录页返回 `HTTP 200`，结算文字断言 `matched: true`，生成有效的 `checkout.png` | S7-5 |
+
+### 9.2 代码改动
+
+- [SKILL.md](../.agents/skills/playwright-cli/SKILL.md) 说明触发、安装和示例。
+- [cli.mjs](../.agents/skills/playwright-cli/scripts/cli.mjs) 在一次 `run` 中执行 JSON 步骤，支持有头模式、无头模式与已有登录态。账号密码使用环境变量。
+- [browser.test.mjs](../.agents/skills/playwright-cli/test/browser.test.mjs) 启动本地模拟页面，覆盖操作、断言、截图、登录态、404 和超时。
 
 ### 9.3 截图证明
 
-![S7-1 skill 被 /reload 发现](pictures/S7-1-skill-loaded.png)
+![S7-1 源码版 Pi 重载后列出两个 skill](pictures/S7-1-skill-loaded.png)
 
-![S7-2 浏览器截图与断言结果](pictures/S7-2-browser-shot.png)
+![S7-2 浏览器步骤和边界测试输出](pictures/S7-2-browser-shot.png)
 
-![S7-3 缺依赖时的安装提示](pictures/S7-3-missing-binary.png)
+![S7-3 缺少 Chromium 的安装提示](pictures/S7-3-missing-binary.png)
 
-![S7-4 登录流程完整跑通](pictures/S7-4-login-flow.png)
+[S7-4 浏览器实际截图](pictures/S7-4-login-flow.png)
 
-### 9.4 验收
+![S7-5 本人通过 Pi 触发浏览器流程，断言通过并生成截图](pictures/S7-5-interactive-login.png)
 
-- [ ] 正常：登录 → 截图 → 断言三条命令一次完成
-- [ ] 边界：页面 404/超时给出可读错误，不挂死
-- [ ] 回归：不触发 skill 时 `read`/`bash` 行为不变
+### 9.4 验收与复现
 
-**证据**：
+```powershell
+npm ci --ignore-scripts --prefix .agents/skills/playwright-cli
+npm exec --prefix .agents/skills/playwright-cli -- playwright install chromium
+node .agents/skills/playwright-cli/scripts/cli.mjs check
+node --test .agents/skills/playwright-cli/test/browser.test.mjs
+node packages/coding-agent/dist/cli.js --no-session --verbose
+```
 
-### 9.5 交接 / 已知问题
+确认信任小组项目后，在 Pi 中输入 `/reload`。模型演示可用 `/skill:playwright-cli` 并附本地页面、表单选择器和需要断言的内容。静态对照和动态登录使用同一个模拟页面，测试对比 HTTP 原始响应和交互后的 DOM。
 
-- 未解决：
+使用 [附录 D 的本地样例](#附录-d-s7-与-s8-交互复验样例) 时，输入以下请求并核对 JSON 中的 `matched: true`：
+
+```text
+/skill:playwright-cli 打开 http://127.0.0.1:3187，用命令的环境变量传入测试账号 demo 与密码 demo-only，填入 #username 和 #password，点击 #login，断言 #checkout 包含 Checkout ready，截图存为 .artifacts/skill-demo/checkout.png。
+```
+
+- [x] CLI 正常：填表登录后得到截图和断言结果。
+- [x] CLI 边界：缺 Chromium、404 和 5 秒超时均返回可读的 JSON 错误。
+- [x] 回归：课程版内置 `read` 能读取普通 Markdown，`bash` 运行 `printf` 返回 `bash-regression-ok`。
+- [x] 本人交互自测：完成 S8 后，在同一 Pi 会话执行浏览器登录、断言及截图。
+- [ ] 组员独立复验：通过一次自然语言请求触发完整模型流程。
 
 ---
 
 ## 10. S8 skill: markdown-converter
 
-**元信息**：负责人 阳凌杰D ｜ 个人分支 `yanglingjie-D`（S7+S8 共一条，最后 1 个 PR） ｜ 落点 `skills/markdown-converter/` ｜ 关联 Issue #__
+**负责人** 阳凌杰 D · **分支** `yanglingjie-D` · **关联任务 Issue** [#4](https://github.com/superheror/pi-hunnu-2026/issues/4)
 
-**目标**：`.docx/.pptx/.pdf/.xlsx` 统一转 Markdown（含表格与图片引用），转不动时明确降级提示。
+**目标** 把 DOCX、PPTX、PDF、XLSX 转成可由 Pi 读取的同名 Markdown，输出相对图片引用和降级提醒。
 
-### 10.1 实现步骤
+### 10.1 实现与实测
 
-| # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
-|---|---|---|---|---|---|---|
-| 1 | | | `SKILL.md` + 格式探测与路由表 | 四类格式各有分支 | | S8-1 |
-| 2 | | | `scripts/convert.mjs` 调 pandoc/pdftotext | docx→md 表格保真 | | S8-2 |
-| 3 | | | 图片抽取 + 相对路径重写 | 图片可在 md 中打开 | | S8-3 |
-| 4 | | | 缺二进制降级提示 | 输出安装命令而非空文件 | | S8-4 |
-
-### 10.2 代码改动清单
-
-| 文件 | 改动摘要 | 行数 | commit |
+| 步骤 | 命令或文件 | 实际结果 | 证据 |
 |---|---|---|---|
-| `skills/markdown-converter/SKILL.md` | | | |
-| `skills/markdown-converter/scripts/convert.mjs` | | | |
+| 加载项目 skill | 课程版 Pi 执行 `/reload` | `[Skills]` 列出 `markdown-converter/SKILL.md` | S7-1 |
+| 四格式转换 | `python .agents/skills/markdown-converter/test/converter_test.py` | DOCX 输出 `# Sample title` 和 `Pencil` 表格行。PPTX 有标题与图片，XLSX 有单元格表格，PDF 有 `PDF sample text` 和相对图片引用。 | S8-2 |
+| 资源检查 | 转换测试读取 Markdown 引用的图片 | DOCX、PPTX、PDF 的测试图片引用均可解析到磁盘文件 | S8-2 |
+| 降级和边界 | 临时移除 Pandoc 的 PATH，另测加密 PDF、超过 25 MiB 的文件、已有输出 | `Pandoc is unavailable. MarkItDown converts the text and tables, with images listed separately.`；`Encrypted PDF. Supply an unlocked copy.`；`Input exceeds 25 MiB. Split the document first.`；已有输出被拒绝。 | S8-2 |
+| 本人交互自测 | 2026-12-05，用 `/skill:markdown-converter` 转换 `report.docx`，再用 `read` 核对输出 | `report.md` 包含 `# S8 Demo Report`、`Pencil \| 2` 和相对图片引用 `report-assets/media/rId9.png`，图片实际存在 | S8-3 |
+
+### 10.2 代码改动
+
+- [SKILL.md](../.agents/skills/markdown-converter/SKILL.md) 说明格式、命令和保真限制。
+- [convert.mjs](../.agents/skills/markdown-converter/scripts/convert.mjs) 启动指定 Python，有依赖缺失或超时时返回明确错误。
+- [convert.py](../.agents/skills/markdown-converter/scripts/convert.py) 负责格式检查、转换、相对图片引用和输出发布。
+- [converter_test.py](../.agents/skills/markdown-converter/test/converter_test.py) 生成四种格式的样例并校验输出。
 
 ### 10.3 截图证明
 
-![S8-1 skill 被发现](pictures/S8-1-skill-loaded.png)
+![S8-2 四格式转换、DOCX 表格和图片链接、加密和降级日志](pictures/S8-2-docx-to-md.png)
 
-![S8-2 docx 转 md 结果](pictures/S8-2-docx-to-md.png)
+![S8-3 本人通过 Pi 转换 DOCX 并核对 Markdown 和图片](pictures/S8-3-interactive-conversion.png)
 
-![S8-3 图片与表格保留](pictures/S8-3-images-tables.png)
+### 10.4 验收与复现
 
-![S8-4 缺 pandoc 的降级提示](pictures/S8-4-degrade-hint.png)
+```powershell
+python -m pip install -r .agents/skills/markdown-converter/requirements.txt
+python .agents/skills/markdown-converter/test/converter_test.py
+node .agents/skills/markdown-converter/scripts/convert.mjs "report.docx"
+```
 
-### 10.4 验收
+测试需要 PATH 上的 Pandoc 来生成 DOCX 样例。Pi 中可输入 `/skill:markdown-converter 将 report.docx 转成 Markdown 并读取结果`。可用 `--output "other.md"` 指定输出路径。移动 Markdown 时把同目录的图片文件夹一起移走。
 
-- [ ] 正常：docx/pdf 各转一份，Pi 能直接 `read` 生成的 md
-- [ ] 边界：加密/超大文件给出明确失败原因
-- [ ] 回归：不触发 skill 时普通文本读取不变
+使用 [附录 D 的本地样例](#附录-d-s7-与-s8-交互复验样例) 时，输入以下请求：
 
-**证据**：
+```text
+/skill:markdown-converter 转换 .artifacts/skill-demo/report.docx，再用 read 核对生成的 Markdown 是否保留标题、Pencil 的数量 2 和可打开的相对图片引用。
+```
 
-### 10.5 交接 / 已知问题
+- [x] CLI 正常：四格式样例转换通过。直接对 DOCX 调用 Pi 的 `read` 返回 `PK` 归档字节，转换后调用同一工具可读到标题与表格。
+- [x] CLI 边界：加密 PDF、超大输入及已有目标文件给出具体原因。Pandoc 缺失时已实测 MarkItDown 回退。
+- [x] 回归：同一 Pi 内置 `read` 可正常读取普通 Markdown。
+- [x] 本人交互自测：由 Pi 调用转换脚本并读取生成的 Markdown，标题、表格和图片均已核对。
+- [ ] 组员独立复验：通过一次自然语言请求触发完整模型流程，并在同一 Pi 会话中先跑 S8 再跑 S7。
 
-- 未解决：
+### 10.5 环境与检查
+
+Windows，Node 24.18.0，Python 3.12，Pandoc 3.10，Playwright 1.65.2。在线 `npm run build` 在获取 Vercel AI Gateway 模型目录时连接超时。使用已有并通过仓库校验的模型数据运行 `npm run build:offline`，退出 0。补齐模型数据后 `npm run check` 退出 0。
+
+Windows 上运行仓库全量 `./test.sh` 时，打包脚本测试遇到 `spawnSync npm ENOENT`，Git Bash 的 `tar` 也无法解析 Windows 盘符路径。S7 和 S8 的专项测试独立通过。
+
+PDF 页面按文本抽取结果输出，复杂布局和表格需人工复核，扫描页文字需先 OCR。浏览器和转换测试都使用本地样例。两项本人交互自测已在配置模型的 Pi 会话完成，组员独立复验待记录。
 
 ---
 
@@ -537,3 +566,51 @@ node packages/coding-agent/dist/cli.js
 - 不要做一半就 push + 开 PR；
 - 不要为两条需求开两个 PR（评审看一个整体，回归也一起验）；
 - 同一分支后续修复直接追加 commit 再 push，PR 自动更新，不要关掉重开。
+
+## 附录 D S7 与 S8 交互复验样例
+
+在仓库根目录另开 PowerShell，先生成 S8 的 DOCX。请在新的检出目录复验，或给输出改名以免触发已有文件保护。
+
+```powershell
+New-Item -ItemType Directory -Force '.artifacts/skill-demo' | Out-Null
+@'
+# S8 Demo Report
+
+| Item | Qty |
+| ---- | --- |
+| Pencil | 2 |
+
+![Demo](doc/pictures/S7-4-login-flow.png)
+'@ | Set-Content -Encoding utf8 '.artifacts/skill-demo/source.md'
+pandoc -f gfm '.artifacts/skill-demo/source.md' -o '.artifacts/skill-demo/report.docx'
+```
+
+完成 S8 后，在 PowerShell 启动 S7 样例，用同一个 Pi 会话执行浏览器请求。截图生成后，用 `Ctrl+C` 停掉服务器。
+
+```powershell
+@'
+const { createServer } = require("node:http");
+const page = `<!doctype html><title>S7 Login Demo</title>
+<form id="form">
+  <label>Username <input id="username"></label>
+  <label>Password <input id="password" type="password"></label>
+  <button id="login">Sign in</button>
+</form>
+<p id="checkout"></p>
+<script>
+  document.querySelector("#form").onsubmit = (event) => {
+    event.preventDefault();
+    if (document.querySelector("#username").value === "demo" &&
+        document.querySelector("#password").value === "demo-only") {
+      event.currentTarget.remove();
+      document.querySelector("#checkout").textContent = "Checkout ready";
+    }
+  };
+</script>`;
+createServer((_req, res) => {
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+  res.end(page);
+}).listen(3187, "127.0.0.1", () => console.log("http://127.0.0.1:3187"));
+'@ | Set-Content -Encoding utf8 '.artifacts/skill-demo/s7-server.cjs'
+node .artifacts/skill-demo/s7-server.cjs
+```
