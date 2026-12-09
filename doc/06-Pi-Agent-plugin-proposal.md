@@ -13,18 +13,22 @@
 
 **覆盖度判断**：
 
-| 需求 | 现状 | 覆盖度 |
+| 需求 | 基线现状（开工前） | 小组交付后的覆盖度 |
 |---|---|---|
-| sub-agents 并行子代理 | 原版无；装 `pi-subagents@0.90.0` 后 3 个 reviewer 并行约 1.4 min 完成，5 个 2.5 min，超 3 个排队 | 生态已有，团队编排仍空白 |
-| MCP 能力 | **已内置**（`src/extensions/mcp/` + `/mcp`）；另装 `pi-mcp-adapter@7.0.1` 后由 `/mcp`、`/mcp-adapter` 接管，内置以 `-builtin:mcp` 关闭 | 已有且可管理 |
-| btw 旁路对话 | 无并发旁路；`/new`、`/fork` 是切换/分叉，不是“一边跑一边问” | 空白 |
-| plan mode | 同上，官方明确不做 | 空白 |
-| goal 多轮目标 | 无目标概念；`/compact` 只压缩，不保目标 | 空白 |
-| dynamic workflows | 扩展 API 有 `registerTool`/`sendMessage`/`setActiveTools`，但没有工作流编排 | 半空白（能力齐、产品缺） |
-| skill: playwright-cli | skill 机制完整（`docs/skills.md`），但无浏览器自动化 skill；`pi-web-access` 只有 HTTP 抓取 | 空白 |
-| skill: markdown converter | 无；`read` 只读文本，PDF/Office 需外部工具 | 空白 |
+| sub-agents 并行子代理 | 原版无；装 `pi-subagents@0.90.0` 后 3 个 reviewer 并行约 1.4 min 完成，5 个 2.5 min，超 3 个排队 | 已补齐（S1）：用 `pi-subagents` 完成并行派发与主代理汇总 |
+| MCP 能力 | **已内置**（`src/extensions/mcp/` + `/mcp`）；另装 `pi-mcp-adapter@7.0.1` 后由 `/mcp`、`/mcp-adapter` 接管，内置以 `-builtin:mcp` 关闭 | 已补齐（S2）：保留内置协议层，由 `pi-mcp-adapter` 提供管理面 |
+| btw 旁路对话 | 无并发旁路；`/new`、`/fork` 是切换/分叉，不是“一边跑一边问” | 已补齐（S3）：项目扩展 `.pi/extensions/btw/` |
+| plan mode | 同上，官方明确不做 | 已补齐（S4）：项目扩展 `.pi/extensions/plan/` |
+| goal 多轮目标 | 无目标概念；`/compact` 只压缩，不保目标 | 已补齐（S5）：项目扩展 `.pi/extensions/goal/` |
+| dynamic workflows | 扩展 API 有 `registerTool`/`sendMessage`/`setActiveTools`，但没有工作流编排 | 已补齐（S6）：项目扩展 `.pi/extensions/workflows/`，串行步骤 + 单条件跳转 |
+| skill: playwright-cli | skill 机制完整（`docs/skills.md`），但无浏览器自动化 skill；`pi-web-access` 只有 HTTP 抓取 | 已补齐（S7）：`.agents/skills/playwright-cli/` |
+| skill: markdown converter | 无；`read` 只读文本，PDF/Office 需外部工具 | 已补齐（S8）：`.agents/skills/markdown-converter/` |
+
+> “基线现状”记录开工前的原版能力；“覆盖度”按 2026-12-09 的小组交付更新，S1–S8 的实测见 §7。
 
 ## 2. 需求场景表（任务一核心，三列）
+
+> 第三列列出需求分析时识别出的缺口；S1–S8 的落地结果与实测见 §3、§7，当前覆盖度以 §1 为准。
 
 | 用户想完成什么（具体场景与目标） | 原版如何操作、实际结果是什么（命令/输入/实测输出） | 哪些需求还无法完成、遇到什么问题 |
 |---|---|---|
@@ -100,6 +104,7 @@
 | M8 | S6 | 流程中途 Ctrl+C 后 `/resume` | 原版只能整段恢复；装 workflows 后 `/flow resume` 从测试步续跑 | S6 |
 | M9 | S7 | 浏览器测试中的静态 HTTP 抓取与同一页面的 Chromium 流程 | 静态响应无结算确认文字，浏览器断言 `matched: true` | [S7 证据](06-Process-Record.md#93-截图证明) |
 | M10 | S8 | 对照 Pi 的 `read` 与 `convert.mjs` 处理同一 DOCX | 直接读取返回归档字节，转换后能读取标题和表格 | [S8 证据](06-Process-Record.md#103-截图证明) |
+| M11 | S9 集成 | 8 项同装后 `/reload`；`npm run build`；`-p` 冒烟；`/compact`；GitHub 搜索；崩溃隔离 | 扩展与 skill 列表完整，`/btw`、`/plan`、`/goal`、`/flow`、`/mcp` 可用；构建退出 0；README 首行为 `<p align="center">`；压缩 10,394 tokens 后目标保留；搜索前 3 条为 `earendil-works/pi`、`oh-my-pi`、`pi_agent_rust`；崩溃扩展报错并退出 1，加载级隔离部分达成 | [S9 证据](06-Process-Record.md) |
 
 ## 8. 一句话总结
 
@@ -110,3 +115,5 @@
 | 日期 | 修改人 | 说明 |
 |---|---|---|
 | 2026-12-09 | 张家尧A | 回填 S3–S6 实测结果与 M1–M10 结果列；补项目级 `.pi/settings.json`；修正重复的 §7 标题。 |
+| 2026-12-09 | 张家尧A | 增加 M11：S9 八项同装集成验收结果；记录构建、冒烟、压缩、搜索与崩溃隔离的实际输出。 |
+| 2026-12-09 | 张家尧A | 将 §1 覆盖度改为 S1–S8 的实际交付状态，并补 §2 的缺口说明。 |

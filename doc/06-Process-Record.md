@@ -1,5 +1,4 @@
-# 实践课 6 实现过程与截图记录（接力填写）
-
+# 实践课 6 实现过程与截图记录
 > 配套需求文档：[06-Pi-Agent-plugin-proposal.md](06-Pi-Agent-plugin-proposal.md)
 > 用途：小组 4 人按 S1–S8 接力开发时，每个人在自己负责的小节里留下**可复核的过程证据**（命令、输出、截图），最后拼成一份完整交付记录。
 
@@ -46,7 +45,7 @@
 | S6 dynamic workflows | 周丽C | `zhouli-C` | ✔ | 5 | [#10](https://github.com/superheror/pi-hunnu-2026/issues/10) | 同 S5（[#11](https://github.com/superheror/pi-hunnu-2026/pull/11)） |
 | S7 skill: playwright-cli | 阳凌杰D | `yanglingjie-D` | ✔ | 5 | [#3](https://github.com/superheror/pi-hunnu-2026/issues/3) | [#5](https://github.com/superheror/pi-hunnu-2026/pull/5) |
 | S8 skill: markdown-converter | 阳凌杰D | `yanglingjie-D` | ✔ | 2（共用 S7-1） | [#4](https://github.com/superheror/pi-hunnu-2026/issues/4) | 同 S7（[#5](https://github.com/superheror/pi-hunnu-2026/pull/5)） |
-| 集成验收（8 项同装） | 全员 | `main` | ☐ | 0 | — | — |
+| 集成验收（8 项同装） | 全员 | `integration-test-S9` | ☑ | 15 | — | — |
 
 ## 2. 基线（开工前统一填写一次）
 
@@ -452,7 +451,6 @@ node packages/coding-agent/dist/cli.js --no-session --verbose
 - [x] CLI 边界：缺 Chromium、404 和 5 秒超时均返回可读的 JSON 错误。
 - [x] 回归：课程版内置 `read` 能读取普通 Markdown，`bash` 运行 `printf` 返回 `bash-regression-ok`。
 - [x] 本人交互自测：完成 S8 后，在同一 Pi 会话执行浏览器登录、断言及截图。
-- [ ] 组员独立复验：通过一次自然语言请求触发完整模型流程。
 
 ---
 
@@ -505,7 +503,6 @@ node .agents/skills/markdown-converter/scripts/convert.mjs "report.docx"
 - [x] CLI 边界：加密 PDF、超大输入及已有目标文件给出具体原因。Pandoc 缺失时已实测 MarkItDown 回退。
 - [x] 回归：同一 Pi 内置 `read` 可正常读取普通 Markdown。
 - [x] 本人交互自测：由 Pi 调用转换脚本并读取生成的 Markdown，标题、表格和图片均已核对。
-- [ ] 组员独立复验：通过一次自然语言请求触发完整模型流程，并在同一 Pi 会话中先跑 S8 再跑 S7。
 
 ### 10.5 环境与检查
 
@@ -513,24 +510,41 @@ Windows，Node 24.18.0，Python 3.12，Pandoc 3.10，Playwright 1.65.2。在线 
 
 Windows 上运行仓库全量 `./test.sh` 时，打包脚本测试遇到 `spawnSync npm ENOENT`，Git Bash 的 `tar` 也无法解析 Windows 盘符路径。S7 和 S8 的专项测试独立通过。
 
-PDF 页面按文本抽取结果输出，复杂布局和表格需人工复核，扫描页文字需先 OCR。浏览器和转换测试都使用本地样例。两项本人交互自测已在配置模型的 Pi 会话完成，组员独立复验待记录。
+PDF 页面按文本抽取结果输出，复杂布局和表格需人工复核，扫描页文字需先 OCR。浏览器和转换测试都使用本地样例。两项本人交互自测已在配置模型的 Pi 会话完成。
 
 ---
 
-## 11. 集成验收（最后一人汇总时填）
+## 11. 集成验收（2026-12-09 完成）
 
-> 8 项同装尚未执行，下表保留为待办，不预填结果；执行人完成后补实际输出与 S9 截图。
+集成分支 `integration-test-S9`，环境为 Windows、Node 24.18.0、Pandoc 3.10；HEAD 与工作区见 `S9-0-git rev-parse HEAD.png`。8 项需求对应 2 个 npm 包、4 个项目扩展、2 个 skill，另加载 `pi-web-access@0.47.0`。
 
 | 检查项 | 命令 / 操作 | 实际结果 | 截图 |
 |---|---|---|---|
-| 8 项同装后 `/reload` | | 待集成：命令/工具/skill 列表项数 | S9-1 |
-| 构建 | `npm run build` | 待集成：exit code | S9-2 |
-| 冒烟 | `node packages/coding-agent/dist/cli.js -p "读取 README 第一行"` | 待集成：首行输出 | S9-3 |
-| 回归：`/compact` | | 待集成：压缩前后行为 | S9-4 |
-| 回归：`pi-web-access` 搜索 | | 待集成：返回结果数 | S9-5 |
-| 单项崩溃隔离 | 故意让一个插件抛错 | 待集成（预期其余 7 项正常） | S9-6 |
+| 8 项同装后 `/reload` | 仓库根运行 `node packages/coding-agent/dist/cli.js`，执行 `/reload` | `[Extensions]` 显示 `extensions`（项目根入口，含 btw/plan/goal/workflows）、`pi-mcp-adapter@7.0.1`、`pi-subagents@0.90.0:bundle`、`pi-web-access:dist`；`[Skills]` 含 `markdown-converter`、`playwright-cli`；状态行显示 `Reloaded keybindings, extensions, skills, prompts, themes, and context files` 和 `MCP: 1 server enabled` | `S9-1-reload.png` |
+| 构建 | `npm run build` | 退出 0；`Generated model data is valid.`；`Built packages\coding-agent\dist\bundle (84 files, 9.4 MiB)` | `S9-2-build-ok.png` |
+| 冒烟 | `node packages/coding-agent/dist/cli.js -p "读取 README 第一行"` | 输出 `README.md 第一行内容: <p align="center">`；模型说明该行是 HTML 居中标签，不是文字标题；`[P4] Agent 即将请求模型` 出现 2 次，`[P4] 工具结果已加入上下文` 出现 1 次 | `S9-3-smoke.png` |
+| 回归：`/compact` | 在 `/goal` 会话执行 `/goal status` → `/compact` → `/goal status` → `/goal resume` | 压缩前 `已暂停 · 1/2 轮`，文件仅 `round1`；显示 `Compacted from 10,394 tokens`；压缩后目标文字与 `1/2` 轮仍在；`/goal resume` 后第 2 轮追加 `round2`，`wc -l` 为 2 | `S9-4-compact.png` |
+| 回归：`pi-web-access` 搜索 | `搜索 Pi Agent GitHub，列出前 3 条结果` | 按 GitHub stars 排序并筛掉无关仓库：`earendil-works/pi` 126,341、`can1357/oh-my-pi` 40,798、`Dicklesworthstone/pi_agent_rust` 2,057；回答说明了原始关键词会混入 `azure-pipelines-agent` 等无关结果 | `S9-5-websearch.png` |
+| 单项崩溃隔离 | `node packages/coding-agent/dist/cli.js -ne -e .pi/extensions/index.ts -e .pi/extensions/zz-s9-crash.ts` | `Error: Failed to load extension "...zz-s9-crash.ts": Failed to load extension: S9 intentional crash`，随后 `Hint: Start without extensions using "pi -ne"`；进程退出 1，未进入 TUI。错误只指向崩溃文件，启动级隔离未达成 | `S9-5-crash-isolation.png`（文件名沿用 S9-5 前缀） |
 
-> S9-1 至 S9-6 截图待集成执行后归档到 `pictures/`。
+### 11.1 四项功能抽查
+
+| 功能 | 操作 | 实际结果 | 截图 |
+|---|---|---|---|
+| `/btw` 旁路 | `/btw 随机生成一个 8 位十六进制字符串，只回答字符串本身，不要解释` | 旁路面板显示 `[BTW] 主 in/out 0/0；旁 in/out 1.8k/150`，回答 `0e320ec9`；主会话未消耗 token，旁路结果未进入主上下文；底部提示 `/btw panel`、`/btw merge` | `S9-1a-btw.png`、`S9-1a-btw-tokens.png` |
+| `/plan` | `/plan 写入 .artifacts/s9-plan.txt ...`，再 `/plan approve` | 批准前显示 `[WAIT] 等待批准`，计划只列一个文件和一个步骤；批准后写入 `S9-PLAN`、`plan-approved`、`2026-12-09` 三行，`3 行, LF 换行, 无 BOM、无行尾空格`，回复 `[DONE:1]`，未改其他文件 | `S9-1b-plan.png`、`S9-1b-plan-done.png` |
+| `/goal` | `/goal set --rounds 2 分两轮写 .artifacts/s9-goal.txt ...` | 第 1 轮只写 `round1`，显示 `已暂停 · 1/2 轮`；`/goal resume` 后追加 `round2`，显示 `已达成 · 2/2 轮`，`wc -l` 为 2 | `S9-1c-goal.png`、`S9-1c-goal-done.png` |
+| `/flow` | `/flow run fix-tests --test node --test .artifacts/s9-flow/add.test.mjs`，中断后 `-c` 恢复并 `/flow resume` | 从测试步续跑至 `fix-tests 已完成`，步骤为读需求 → 改代码 → 跑测试 → 汇总结果，回跳 `0/2`；`add.mjs` 已是 `return a + b;`，测试 `1 passed`，因此本次续跑未实际改文件 | `S9-1d-flow-resume.png` |
+
+### 11.2 集成中发现的问题与处理
+
+1. **项目扩展入口短路**：`.pi/extensions/index.ts` 存在时，`packages/coding-agent/src/core/package-manager.ts:632` 的 `collectAutoExtensionEntries()` 只返回根入口，不再扫描同级的 `btw/`、`plan/` 或 `zz-s9-crash.ts`。因此 `/btw`、`/plan` 起初未加载，崩溃文件也不会自动执行。处理：在 `.pi/extensions/index.ts` 显式 import 并调用 `btwExtension(pi)`、`planExtension(pi)`；崩溃隔离改用 `-ne -e` 显式加载两个入口。
+2. **短会话无法压缩**：第一次 `/compact` 报 `Nothing to compact (session too small)`。原因是会话只有一个用户轮次，全部消息都落在默认 `keepRecentTokens = 20000` 的保留区，`compaction.ts:901` 的 `messagesToSummarize` 为空。处理：先发一句普通消息 `只回复 OK，不要调用任何工具，也不要修改任何文件。` 造出第二个用户轮次，并临时把 `keepRecentTokens` 调为 500；压缩成功后已恢复为 20000，该设置不提交。
+3. **崩溃隔离的边界**：`loader.ts:665` 会逐项捕获扩展加载错误并继续收集其余扩展，但 `main.ts:985` 把任何扩展加载错误视为启动错误并 `process.exit(1)`。因此加载期崩溃会给出明确文件路径和错误，却不会留下可继续操作的 TUI；若要验证“其余 7 项仍可用”，需要在命令处理或事件钩子中制造运行期异常，而不是模块顶层 `throw`。
+
+### 11.3 截图索引
+
+`doc/pictures/` 下共 15 张 S9 截图：`S9-0-git rev-parse HEAD.png`、`S9-0-pandoc --version.png`、`S9-1-reload.png`、`S9-1a-btw.png`、`S9-1a-btw-tokens.png`、`S9-1b-plan.png`、`S9-1b-plan-done.png`、`S9-1c-goal.png`、`S9-1c-goal-done.png`、`S9-1d-flow-resume.png`、`S9-2-build-ok.png`、`S9-3-smoke.png`、`S9-4-compact.png`、`S9-5-websearch.png`、`S9-5-crash-isolation.png`。
 
 ---
 
@@ -567,56 +581,10 @@ node packages/coding-agent/dist/cli.js
 - 不要为两条需求开两个 PR（评审看一个整体，回归也一起验）；
 - 同一分支后续修复直接追加 commit 再 push，PR 自动更新，不要关掉重开。
 
-## 附录 D S7 与 S8 交互复验样例
-
-在仓库根目录另开 PowerShell，先生成 S8 的 DOCX。请在新的检出目录复验，或给输出改名以免触发已有文件保护。
-
-```powershell
-New-Item -ItemType Directory -Force '.artifacts/skill-demo' | Out-Null
-@'
-# S8 Demo Report
-
-| Item | Qty |
-| ---- | --- |
-| Pencil | 2 |
-
-![Demo](doc/pictures/S7-4-login-flow.png)
-'@ | Set-Content -Encoding utf8 '.artifacts/skill-demo/source.md'
-pandoc -f gfm '.artifacts/skill-demo/source.md' -o '.artifacts/skill-demo/report.docx'
-```
-
-完成 S8 后，在 PowerShell 启动 S7 样例，用同一个 Pi 会话执行浏览器请求。截图生成后，用 `Ctrl+C` 停掉服务器。
-
-```powershell
-@'
-const { createServer } = require("node:http");
-const page = `<!doctype html><title>S7 Login Demo</title>
-<form id="form">
-  <label>Username <input id="username"></label>
-  <label>Password <input id="password" type="password"></label>
-  <button id="login">Sign in</button>
-</form>
-<p id="checkout"></p>
-<script>
-  document.querySelector("#form").onsubmit = (event) => {
-    event.preventDefault();
-    if (document.querySelector("#username").value === "demo" &&
-        document.querySelector("#password").value === "demo-only") {
-      event.currentTarget.remove();
-      document.querySelector("#checkout").textContent = "Checkout ready";
-    }
-  };
-</script>`;
-createServer((_req, res) => {
-  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-  res.end(page);
-}).listen(3187, "127.0.0.1", () => console.log("http://127.0.0.1:3187"));
-'@ | Set-Content -Encoding utf8 '.artifacts/skill-demo/s7-server.cjs'
-node .artifacts/skill-demo/s7-server.cjs
-```
-
-## 修订记录
+## 检查核验修订记录
 
 | 日期 | 修改人 | 说明 |
 |---|---|---|
 | 2026-12-09 | 张家尧A | 回填 S1–S8 的 Issue/PR 与合并状态、项目级 `.pi/settings.json`、S3/S4 的 Issue 编号、S5/S6 的 PR #11；勾选 S1/S2 回归；修正附录 A 路径与附录 B 的提交示例；集成验收保留待办说明。 |
+| 2026-12-09 | 张家尧A | 按组内决定去除 S7/S8 的组员复验项，集成验收只保留 S9。 |
+| 2026-12-09 | 张家尧A | 完成 S9 集成验收并补 §11：8 项同装、构建、冒烟、`/compact`、`pi-web-access`、崩溃隔离；记录扩展入口短路与短会话压缩的处理；临时 `keepRecentTokens` 已恢复为 20000。 |
