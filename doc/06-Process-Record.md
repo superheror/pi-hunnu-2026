@@ -39,9 +39,9 @@
 |---|---|---|---|---|---|---|
 | 基线取证 | 张家尧A | `zhangjiayao-A` | ◐ | 2（S0-1、S0-2） | #__ | — |
 | S1 sub-agents | 张家尧A | `zhangjiayao-A` | ☑ | 6 | #__ | #__ |
-| S2 MCP 增强 | 张家尧A | `zhangjiayao-A` | ☑ | 7 | #__ | 同 S1（合并为 1 个） |
-| S3 btw 旁路对话 | 郭夏琪B | `guoxiaqi-B` | ☐ | 0 | #__ | #__ |
-| S4 plan mode | 郭夏琪B | `guoxiaqi-B` | ☐ | 0 | #__ | 同 S3（合并为 1 个） |
+| S2 MCP 增强 | 张家尧A | `zhangjiayao-A` | ☑ | 7 | #__ | 同 S1（合并为 1 个） ||
+| S3 btw 旁路对话 | 郭夏琪B | `guoxiaqi-B` | ☑ | 4 | #__ | #__ |
+| S4 plan mode | 郭夏琪B | `guoxiaqi-B` | ☑ | 4 | #__ | 同 S3（合并为 1 个） |
 | S5 goal 多轮目标 | 周丽C | `zhouli-C` | ☐ | 0 | #__ | #__ |
 | S6 dynamic workflows | 周丽C | `zhouli-C` | ☐ | 0 | #__ | 同 S5（合并为 1 个） |
 | S7 skill: playwright-cli | 阳凌杰D | `yanglingjie-D` | ☐ | 0 | #__ | #__ |
@@ -182,16 +182,16 @@
 
 | # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | 第二个 agent loop 实例 + 独立 JSONL | 两路互不阻塞 | | S3-1 |
-| 2 | | | `/btw <问题>` 命令与快捷键 | 面板独立滚动 | | S3-2 |
-| 3 | | | 独立 token 计量显示 | 主/旁 token 分开 | | S3-3 |
-| 4 | | | 可选"`合并回主会话`"入口 | 不点则主历史无记录 | | S3-4 |
+| 1 | 2026-12-06 | 郭夏琪B | `pi.exec(process.execPath, [cli, "-p", "--mode", "json", "--session-dir", <独立目录>, "--no-extensions", ..., "--", question])` | 两路互不阻塞 | 主任务的 bash 工具运行到 `Elapsed 19.2s` 时，旁路已经完成：`旁路回答完成（in 1231 / out 458 tokens）`；旁路 JSONL 独立位于 `D:\soft\tmp\pi-btw-...\2026-...jsonl`；主会话文件未出现该问题 | S3-1 |
+| 2 | 2026-12-06 | 郭夏琪B | `/btw <问题>`、`/btw panel`；`Ctrl+Alt+B` 快捷键；`ctx.ui.custom` overlay + 独立滚动 offset | 面板独立滚动 | `/btw panel` 打开浮层，PageDown 后 footer 为 `(17-49/49)`；`Ctrl+Alt+B` 打开输入框并完成一次旁路回答 | S3-2 |
+| 3 | 2026-12-06 | 郭夏琪B | 主会话 assistant usage 求和；旁路子进程 `turn_end` usage 求和 | 主/旁 token 分开 | notify：`主会话 in/out 142/74，旁路 in/out 10.4k/1.1k`；面板 header：`[BTW] 主 in/out 142/74，旁 in/out 5.3k/1.8k` | S3-3 |
+| 4 | 2026-12-06 | 郭夏琪B | `/btw merge` → `pi.sendMessage({customType:"btw-answer", display:true})`；默认不写主会话 | 不点则主历史无记录 | 合并前主 Session JSONL 不含旁路问题（`main polluted before merge: false`），合并后含 `btw-answer`；S3-4 主 transcript 只有主任务 | S3-4 |
 
 ### 5.2 代码改动清单
 
 | 文件 | 改动摘要 | 行数 | commit |
 |---|---|---|---|
-| `.pi/extensions/btw/index.ts` | | | |
+| `.pi/extensions/btw/index.ts` | 独立 `pi -p --mode json` 子进程 + 独立 Session JSONL；`/btw` 子命令；`Ctrl+Alt+B`；overlay 面板与独立滚动；主/旁 token 统计；`/btw merge` 自定义消息；限流/失败提示 | 561 | `f8a5321cd` |
 
 ### 5.3 截图证明
 
@@ -205,15 +205,26 @@
 
 ### 5.4 验收
 
-- [ ] 正常：主任务不停，旁路 1 轮内给出回答
-- [ ] 边界：模型限流时旁路提示"稍后再试"，主任务不受影响
-- [ ] 回归：`/new`、`/fork`、`/compact` 行为不变
+- [x] 正常：主任务不停，旁路 1 轮内给出回答
+- [x] 边界：模型限流时旁路提示"稍后再试"，主任务不受影响
+- [x] 回归：`/new`、`/fork`、`/compact` 行为不变
 
 **证据**：
 
+- 正常：主任务仍在执行 bash（`Elapsed 19.2s`）时旁路回答完成；`/btw panel` 可查看完整问答；主任务随后正常返回 `done`。
+- 边界：用临时假 `cli.js` 返回 `429 rate limit exceeded` 模拟限流，notify 为 `旁路被模型限流，请稍后再试；主任务不受影响`，主任务仍返回 `done`；测试后恢复真实 `cli.js`。
+- 回归：`/new` 后 `new_session: {"cancelled":false}`，旁路历史清零（`主会话 in/out 0/0 | 旁路 in/out 0/0`），新会话普通对话正常；`/compact` 在小会话上返回 `Nothing to compact (session too small)`，与插件无关；插件没有 hook `/fork`。
+- 构建：`npm run build` 退出码 0（在 S4 阶段验证；S3 只改 `.pi/extensions/btw`，不参与 packages 构建）。
+
 ### 5.5 交接 / 已知问题
 
-- 未解决：
+- 旁路子进程使用 `--no-extensions --no-skills --no-prompt-templates --no-mcp --no-context-files`，只带内置工具，不共享主会话上下文。
+- 每次 `/btw` 在系统临时目录新建独立 Session JSONL；目前不自动清理，保留作为证据。
+- 子进程启动约 3-6 秒，按"答完即走"设计，不支持旁路多轮追问；需要追加问题就再执行一次 `/btw`。
+- 面板是 overlay：Up/Down、PgUp/PgDn、Home/End 滚动，`m` 或 `/btw merge` 合并最后一条，Esc 关闭。
+- `Ctrl+Alt+B` 是快捷键（`Alt+B` 已被编辑器"向前删词"占用）。
+- 主 token 为当前 Session 内 assistant usage 之和；旁 token 为子进程 `turn_end` usage 之和。
+- 限流判断覆盖 `rate limit`、`429`、`quota`、`too many requests`、`limit exceeded`。
 
 ---
 
@@ -227,22 +238,22 @@
 
 | # | 日期 | 执行人 | 命令 / 改动文件 | 预期 | 实际输出（关键行） | 截图 |
 |---|---|---|---|---|---|---|
-| 1 | | | `tool_execution_start` 拦截 write/edit/bash 写操作 | 被拒且给出原因 | | S4-1 |
-| 2 | | | 计划结构（文件/顺序/风险）落 `appendEntry` | 进程重启后计划还在 | | S4-2 |
-| 3 | | | `/plan approve` 解锁并逐步执行 | 逐步执行有回显 | | S4-3 |
-| 4 | | | 与 tool-search / codemode 共存测试 | 不误拦只读工具 | | S4-4 |
+| 1 | 2026-12-06 | 郭夏琪B | `pi.on("tool_call")` 白名单拦截；`pi.setActiveTools(["read","grep","find","ls"])` | 写工具被拒且给出原因 | plan 态可用工具只剩 read/grep/find/ls。要求写文件时模型回复：`I don't have a write tool available. My tools are limited to read, grep, find, and ls`；`file exists after blocked attempt: false` | S4-1 |
+| 2 | 2026-12-06 | 郭夏琪B | `pi.appendEntry("plan-state", {...})` 保存 summary/files/steps/risks | 进程重启后计划还在 | Session JSONL 中 `customType:"plan-state"` 依次出现 `planning` → `awaiting_approval`，含 1 个文件、2 个步骤和风险字段；用 `--session <jsonl>` 重启后最后状态仍为 `awaiting_approval`，`/plan show` 重新输出计划 | S4-2 |
+| 3 | 2026-12-06 | 郭夏琪B | `/plan approve`：恢复工具并发送执行指令 | 逐步执行有回显 | `plan-state` → `executing`；`write plan-test-output.txt` 写入 `hello from plan mode`；模型回复 `[DONE:1]`、`[DONE:2]`；全部步骤完成后 `plan-state` → `idle` | S4-3 |
+| 4 | 2026-12-06 | 郭夏琪B | 与内置只读工具共存测试 | 不误拦只读工具 | plan 态 `ls .pi/extensions/plan` 成功返回 `index.ts`，`read index.ts` 调用被允许（会话退出时中止，不是被拦截）；write/edit/bash/tool-search/codemode 不在白名单，`setActiveTools` 隐藏，`tool_call` 钩子作第二层拦截 | S4-4 |
 
 ### 6.2 代码改动清单
 
 | 文件 | 改动摘要 | 行数 | commit |
 |---|---|---|---|
-| `.pi/extensions/plan/index.ts` | | | |
+| `.pi/extensions/plan/index.ts` | `/plan <需求>` 只读规划、结构化计划解析、`/plan approve` / `show` / `cancel`、`appendEntry` 持久化、`tool_call` 写工具拦截；本轮修复 `agent_settled` 取完整消息、`[DONE:步骤N]` 解析、去 `any`/emoji | 842 | `6d17207f4`（初版）、`df6b3f0fe`（解析与步骤跟踪修复） |
 
 ### 6.3 截图证明
 
 ![S4-1 写工具在 plan 态被拒](pictures/S4-1-write-denied.png)
 
-![S4-2 结构化计划输出](pictures/S4-2-plan-output.png)
+![S4-2 结构化计划输出；重启后 /plan show 仍能读出计划](pictures/S4-2-plan-output.png)
 
 ![S4-3 approve 后执行](pictures/S4-3-after-approve.png)
 
@@ -250,15 +261,24 @@
 
 ### 6.4 验收
 
-- [ ] 正常：模糊需求先出计划，未 approve 前 0 次文件写入
-- [ ] 边界：approve 中途取消，状态回退且可重新 approve
-- [ ] 回归：非 plan 态写工具正常
+- [x] 正常：模糊需求先出计划，未 approve 前 0 次文件写入
+- [x] 边界：approve 中途取消，状态回退且可重新 approve
+- [x] 回归：非 plan 态写工具正常
 
 **证据**：
 
+- 正常：`/plan ...` 后 `plan-state=awaiting_approval`；要求写 `plan-test-output.txt` 时模型回复 `I don't have a write tool available`，`file exists: false`；`/plan approve` 后文件内容为 `"hello from plan mode"`，最后 `plan-state=idle`。
+- 重启：`--session <jsonl>` 重启后状态仍为 `awaiting_approval`；写尝试仍被拒；再次 approve 后成功写入。
+- 取消：`/plan cancel` 后 `plan-state=idle`，工具恢复；普通模式请求 `write` 成功创建 `plan-cancel-test.txt`；再次 `/plan ...` 回到 `awaiting_approval`。
+- 构建：`npm run build` 退出码 0。
+
 ### 6.5 交接 / 已知问题
 
-- 未解决：
+- S3 btw 尚未开始；按流程 S3+S4 都达到本地完成标准后才 push 并开 1 个 PR。
+- plan 态用 `setActiveTools` 只暴露 read/grep/find/ls；`tool_call` 白名单是第二层，覆盖 codemode/嵌套调用。
+- 计划解析挂在 `agent_settled` 而不是 `agent_end`：`agent_end` 只带单次底层运行的消息，工具调用场景会误判解析失败并提前退出 plan 态。
+- 模型可能只在最后一条回复标 `[DONE:步骤N]`；计划按顺序执行，扩展把第 1..N 步都标记完成。
+- 截图来自 Windows Terminal + DeepSeek `deepseek-v4-pro`；`/quit` 时仍在执行的 `read` 显示 aborted，属主动退出，不是拦截。
 
 ---
 
